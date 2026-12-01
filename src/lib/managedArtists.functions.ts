@@ -211,6 +211,42 @@ export const saveManagedEvent = createServerFn({ method: "POST" })
     return { id: created.id };
   });
 
+/**
+ * Exclui o artista com tudo o que é dele: shows e galeria saem por cascata no
+ * banco; foto, capa e imagens enviadas são apagadas do Storage em seguida.
+ * Admin só exclui os próprios artistas; o Master exclui qualquer um.
+ */
+export const deleteManagedArtist = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertAdmin } = await import("@/server/adminGuard.server");
+    const roles = await assertAdmin(context.supabase, context.userId);
+
+    let find = context.supabase.from("managed_artists").select("id, artist_name, avatar_path, cover_path").eq("id", data.id);
+    if (!roles.isMaster) find = find.eq("owner_admin_id", context.userId);
+    const { data: artist, error: findError } = await find.maybeSingle();
+    if (findError) throw new Error(findError.message);
+    if (!artist) throw new Error("Artista não encontrado ou sem permissão.");
+
+    const { data: media } = await context.supabase.from("managed_artist_media").select("storage_path").eq("artist_id", data.id);
+    const isStoragePath = (v: unknown): v is string => typeof v === "string" && !!v && !/^https?:\/\//i.test(v);
+    const paths = [artist.avatar_path, artist.cover_path, ...(media ?? []).map((m) => m.storage_path)].filter(isStoragePath);
+
+    let del = context.supabase.from("managed_artists").delete().eq("id", data.id);
+    if (!roles.isMaster) del = del.eq("owner_admin_id", context.userId);
+    const { data: deleted, error } = await del.select("id").maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!deleted) throw new Error("Artista não encontrado ou sem permissão.");
+
+    if (paths.length) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      // Arquivo que sobrar não afeta nada visível; a exclusão já valeu.
+      await supabaseAdmin.storage.from("avatars").remove(Array.from(new Set(paths))).catch(() => undefined);
+    }
+    return { ok: true, name: artist.artist_name };
+  });
+
 export const deleteManagedEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))

@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { ArrowLeft, CalendarDays, Copy, ExternalLink, ImagePlus, Pencil, Plus, Search, Share2, Trash2 } from "lucide-react";
 import { EmptyState, IconButton, Ingresso, PageHeader, Status, accentFor } from "@/components/brand";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { amIAdmin } from "@/lib/admin.functions";
-import { listManagedArtists, createManagedArtist, updateManagedArtist, setManagedArtistStatus, listManagedEvents, saveManagedEvent, deleteManagedEvent, listManagedMedia, addManagedMediaLink, deleteManagedMedia, prepareManagedUpload, confirmManagedUpload, type ManagedArtist, type ManagedEvent } from "@/lib/managedArtists.functions";
+import { listManagedArtists, createManagedArtist, updateManagedArtist, setManagedArtistStatus, listManagedEvents, saveManagedEvent, deleteManagedEvent, deleteManagedArtist, listManagedMedia, addManagedMediaLink, deleteManagedMedia, prepareManagedUpload, confirmManagedUpload, type ManagedArtist, type ManagedEvent } from "@/lib/managedArtists.functions";
 
 export const Route = createFileRoute("/_authenticated/artistas")({
   component: ArtistsPage,
@@ -51,6 +52,9 @@ function ArtistsPage() {
   const eventsFn = useServerFn(listManagedEvents);
   const saveEventFn = useServerFn(saveManagedEvent);
   const removeEventFn = useServerFn(deleteManagedEvent);
+  const removeArtistFn = useServerFn(deleteManagedArtist);
+  const [toDelete, setToDelete] = useState<ManagedArtist | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const mediaFn = useServerFn(listManagedMedia);
   const addMediaFn = useServerFn(addManagedMediaLink);
   const removeMediaFn = useServerFn(deleteManagedMedia);
@@ -93,6 +97,39 @@ function ArtistsPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | ManagedArtist["status"]>("all");
   const openArtist = (a: ManagedArtist, t: "profile" | "events" | "gallery" = "profile") => { setSelectedId(a.id); setCreating(false); setTab(t); setForm(artistForm(a)); setEvent(emptyEvent()); setEventId(null); window.scrollTo({ top: 0 }); };
   const closeEditor = () => { setCreating(false); setSelectedId(null); };
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    try {
+      await removeArtistFn({ data: { id: toDelete.id } });
+      if (selectedId === toDelete.id) closeEditor();
+      await Promise.all([refresh(), qc.invalidateQueries({ queryKey: ["admin-agenda"] }), qc.invalidateQueries({ queryKey: ["admin-dash-agenda"] })]);
+      toast.success(`${toDelete.artist_name} excluído.`);
+      setToDelete(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível excluir. Tente de novo.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+  const deleteDialog = (
+    <AlertDialog open={!!toDelete} onOpenChange={(open) => { if (!open && !deleting) setToDelete(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Excluir {toDelete?.artist_name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Os shows, a galeria e a página pública deste artista também serão apagados. Não dá para desfazer. Para só tirar do ar, mude a situação para Oculto.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleting} autoFocus>Cancelar</AlertDialogCancel>
+          <AlertDialogAction disabled={deleting} onClick={(e) => { e.preventDefault(); void confirmDelete(); }} className="bg-[var(--pink-ink)] text-white hover:bg-[var(--pink-ink)]/90">
+            {deleting ? "Excluindo…" : "Excluir artista"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
   const saveArtist = () => run(async () => { const data = { ...form, ...Object.fromEntries(fields.filter(key => !["artist_name", "slug"].includes(key)).map(key => [key, form[key].trim() || null])), artist_name: form.artist_name.trim(), slug: form.slug.trim() }; if (selectedId) await updateFn({ data: { id: selectedId, ...data } }); else { const created = await createFn({ data: { ...data, status: createStatus } }); setSelectedId(created.id); setCreating(false); } await refresh(); toast.success("Artista salvo."); });
 
   if (admin.data && !admin.data.isAdmin) return <EmptyState title="Área dos administradores">Peça acesso ao Administrador Master para gerenciar artistas.</EmptyState>;
@@ -101,6 +138,7 @@ function ArtistsPage() {
   if (creating || selectedId) {
     const editingEvent = events.data?.events.find(item => item.id === eventId);
     return <div>
+      {deleteDialog}
       <PageHeader
         back={<button type="button" onClick={closeEditor} className="inline-flex items-center gap-1 hover:text-ink"><ArrowLeft className="h-4 w-4" /> Artistas</button>}
         title={creating ? "Novo artista" : selected?.artist_name ?? "Artista"}
@@ -127,6 +165,10 @@ function ArtistsPage() {
             <div className="grid gap-2 p-5"><span className="pi-strip !h-2 !w-20" /><span className="text-sm text-[#c9c1dd]">{[form.genre, [form.city, form.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Gênero · Cidade"}</span><p className="poster-title text-[56px] break-words">{form.artist_name || "Nome do artista"}</p></div>
           </div>
           {selected ? <div className="grid grid-cols-2 gap-3"><UploadField label="Trocar foto" src={selected.avatar_url} disabled={busy} onFile={file => run(() => upload(file, "avatar"))} /><UploadField label="Trocar capa" src={selected.cover_url} disabled={busy} onFile={file => run(() => upload(file, "cover"))} /></div> : <p className="text-sm text-ink-soft">Depois de criar o artista você poderá enviar foto e capa.</p>}
+          {selected && <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-line bg-sheet px-4 py-3">
+            <div className="min-w-0"><div className="text-sm font-medium">Excluir artista</div><div className="text-sm text-ink-soft">Apaga também os shows e a galeria.</div></div>
+            <Button type="button" variant="outline" className="shrink-0 border-[var(--pink-ink)]/40 text-[var(--pink-ink)] hover:bg-[var(--pink-ink)]/5 hover:text-[var(--pink-ink)]" disabled={busy} onClick={() => setToDelete(selected)}><Trash2 /> Excluir</Button>
+          </div>}
         </aside>
       </div>}
 
@@ -173,6 +215,7 @@ function ArtistsPage() {
   const list = all.filter(a => (statusFilter === "all" || a.status === statusFilter) && `${a.artist_name} ${a.slug} ${a.city ?? ""} ${a.genre ?? ""}`.toLowerCase().includes(search.toLowerCase()));
   const published = all.filter(a => a.status === "published").length;
   return <div>
+    {deleteDialog}
     <PageHeader title="Artistas" description={artists.data ? `${all.length} artista${all.length === 1 ? "" : "s"}, ${published} publicado${published === 1 ? "" : "s"}` : <span className="inline-block h-[1lh] w-40 animate-pulse rounded bg-line align-middle" aria-hidden />} actions={<Button onClick={() => { setCreating(true); setSelectedId(null); setForm(emptyArtist()); setTab("profile"); }}><Plus /> Novo artista</Button>} />
     <div className="mb-5 flex flex-wrap items-end gap-3">
       <label className="grid min-w-[220px] flex-1 gap-2 text-sm font-medium sm:max-w-sm">Buscar artista<span className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-soft" /><input className={`${input} w-full pl-9`} placeholder="Nome, cidade ou gênero" value={search} onChange={e => setSearch(e.target.value)} /></span></label>
@@ -187,6 +230,7 @@ function ArtistsPage() {
           <IconButton label="Editar artista" onClick={() => openArtist(a)}><Pencil className="h-[18px] w-[18px]" /></IconButton>
           <IconButton label="Agenda do artista" onClick={() => openArtist(a, "events")}><CalendarDays className="h-[18px] w-[18px]" /></IconButton>
           {a.status === "published" && <><IconButton label="Copiar link da agenda" onClick={() => run(() => copy(link(a)))}><Copy className="h-[18px] w-[18px]" /></IconButton><IconButton label="Compartilhar agenda" onClick={() => run(() => share(a))}><Share2 className="h-[18px] w-[18px]" /></IconButton></>}
+        <IconButton label={`Excluir ${a.artist_name}`} onClick={() => setToDelete(a)}><Trash2 className="h-[18px] w-[18px]" /></IconButton>
         </span>
       </li>)}</ul>}
   </div>;
