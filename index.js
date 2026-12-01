@@ -27,7 +27,7 @@ function walk(dir, list = []) {
 
 function fingerprint() {
   const h = createHash("sha256");
-  for (const f of ["package-lock.json", "vite.config.ts", "tsconfig.json"]) {
+  for (const f of ["package.json", "package-lock.json", "vite.config.ts", "tsconfig.json"]) {
     if (existsSync(join(root, f))) h.update(readFileSync(join(root, f)));
   }
   for (const dir of ["src", "public"]) {

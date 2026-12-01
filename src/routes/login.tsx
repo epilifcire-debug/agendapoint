@@ -117,6 +117,7 @@ function LoginPage() {
           <p className="text-center text-xs leading-relaxed text-ink-soft">
             Ao entrar você concorda com os <Link to="/termos" className="text-ink underline-offset-4 hover:underline">Termos</Link> e a <Link to="/privacidade" className="text-ink underline-offset-4 hover:underline">Política de Privacidade</Link>.
           </p>
+          <p className="tabular text-center text-[11px] text-ink-soft/70">v{__APP_VERSION__}</p>
         </div>
         <EfcsysSignature className="mx-auto lg:hidden" />
       </main>
