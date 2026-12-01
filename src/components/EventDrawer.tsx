@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { titleCase } from "@/lib/text";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -141,7 +142,7 @@ export function EventDrawer({ open, onOpenChange, defaultArtistId }: { open: boo
             <div className="grid grid-cols-[1fr_88px] gap-3">
               <label className="grid gap-2 text-sm font-medium">
                 Cidade
-                <input className={field} value={form.city} onChange={set("city")} />
+                <input className={field} value={form.city} onChange={set("city")} onBlur={(e) => { const v = titleCase(e.target.value); setForm((f) => (f.city === v ? f : { ...f, city: v })); }} />
               </label>
               <label className="grid gap-2 text-sm font-medium">
                 UF

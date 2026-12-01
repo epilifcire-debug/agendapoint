@@ -1,20 +1,24 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { titleCase } from "@/lib/text";
 
 const statusSchema = z.enum(["draft", "published", "hidden", "archived"]);
 const eventStatusSchema = z.enum(["scheduled", "completed", "cancelled"]);
 const slugSchema = z.string().trim().min(2).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const nullableUrl = z.string().trim().url().max(500).optional().nullable().or(z.literal(""));
 const nullableText = (max: number) => z.string().trim().max(max).optional().nullable();
+// Nome artístico, gênero e cidade sempre "Primeira Maiúscula" (João da Silva).
+const properName = (max: number) => nullableText(max).transform((v) => (v ? titleCase(v) : v));
+const uf = z.string().trim().max(2).optional().nullable().transform((v) => (v ? v.toUpperCase() : v));
 
 const artistFields = z.object({
-  artist_name: z.string().trim().min(1).max(100),
+  artist_name: z.string().trim().min(1).max(100).transform(titleCase),
   slug: slugSchema,
   bio: nullableText(3000),
-  genre: nullableText(100),
-  city: nullableText(100),
-  state: nullableText(2),
+  genre: properName(100),
+  city: properName(100),
+  state: uf,
   phone: nullableText(30),
   whatsapp: nullableText(30),
   contact_email: z.string().trim().email().max(200).optional().nullable().or(z.literal("")),
@@ -34,8 +38,8 @@ const eventFields = z.object({
   starts_at: z.string().datetime(),
   ends_at: z.string().datetime().optional().nullable(),
   venue: nullableText(200),
-  city: nullableText(100),
-  state: nullableText(2),
+  city: properName(100),
+  state: uf,
   address: nullableText(300),
   maps_url: nullableUrl,
   ticket_url: nullableUrl,
