@@ -87,7 +87,7 @@ function AuthenticatedLayout() {
             </button>
             <ThemeToggle />
           </div>
-          <EfcsysSignature />
+          <EfcsysSignature version />
         </div>
       </aside>
 

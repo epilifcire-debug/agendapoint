@@ -154,6 +154,14 @@ function SettingsPage() {
             </ul>
           </div>
         )}
+
+        <div className="flex items-center justify-between gap-3 px-5 py-4">
+          <div>
+            <h2 className="font-medium">Versão do app</h2>
+            <p className="text-sm text-ink-soft">Se mudar depois de uma atualização, o app já está na versão nova.</p>
+          </div>
+          <span className="tabular rounded-md border border-line px-2.5 py-1 text-sm font-medium">v{__APP_VERSION__}</span>
+        </div>
       </section>
 
       {isMaster && <div className="mt-8 max-w-3xl"><AdminAccounts /></div>}

@@ -82,7 +82,7 @@ function LoginPage() {
         <span className="pi-strip mt-auto" />
         <h1 className="poster-title text-[88px]">Agenda de artistas</h1>
         <p className="text-[#c9c1dd]">Gestão dos eventos e página pública para o fã.</p>
-        <EfcsysSignature className="mt-6 text-white/60 hover:text-white" />
+        <div className="mt-6 [&_.tabular]:text-white/50"><EfcsysSignature version className="text-white/60 hover:text-white" /></div>
       </aside>
 
       <main className="pt-safe flex flex-col px-5 py-5 sm:px-10">
@@ -117,9 +117,8 @@ function LoginPage() {
           <p className="text-center text-xs leading-relaxed text-ink-soft">
             Ao entrar você concorda com os <Link to="/termos" className="text-ink underline-offset-4 hover:underline">Termos</Link> e a <Link to="/privacidade" className="text-ink underline-offset-4 hover:underline">Política de Privacidade</Link>.
           </p>
-          <p className="tabular text-center text-[11px] text-ink-soft/70">v{__APP_VERSION__}</p>
         </div>
-        <EfcsysSignature className="mx-auto lg:hidden" />
+        <div className="mx-auto lg:hidden"><EfcsysSignature version /></div>
       </main>
     </div>
   );
