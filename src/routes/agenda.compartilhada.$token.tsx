@@ -1,20 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSharedAgenda } from "@/lib/agendaShares.functions";
+import { ErrorScreen } from "@/components/ErrorScreen";
 import { EfcsysSignature, EmptyState, Ingresso, accentFor, logoUrl } from "@/components/brand";
 
 export const Route = createFileRoute("/agenda/compartilhada/$token")({
   loader: ({ params }) => getSharedAgenda({ data: { token: params.token } }),
   component: SharedAgendaPage,
-  errorComponent: () => (
-    <Shell title="Agenda compartilhada">
-      <EmptyState title="Não foi possível carregar esta agenda">Atualize a página em instantes.</EmptyState>
-    </Shell>
-  ),
-  notFoundComponent: () => (
-    <Shell title="Agenda compartilhada">
-      <EmptyState title="Link não encontrado">Confira se o link foi copiado inteiro.</EmptyState>
-    </Shell>
-  ),
+  errorComponent: ({ error }) => <ErrorScreen kind="error" detail={error instanceof Error ? error.message : String(error)} />,
+  notFoundComponent: () => <ErrorScreen kind="link" />,
   head: () => ({
     meta: [
       { title: "Agenda compartilhada — Agenda Point do Ingresso" },

@@ -11,51 +11,39 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { THEME_SCRIPT, logoUrl } from "@/components/brand";
 import { PwaRegister } from "@/components/PwaRegister";
+import { ErrorScreen } from "@/components/ErrorScreen";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
-  return (
-    <div className="grid min-h-dvh place-items-center bg-background px-5">
-      <div className="max-w-md text-center">
-        <img src={logoUrl} alt="" className="mx-auto h-16 w-16 rounded-full border border-line bg-white" />
-        <h1 className="page-title mt-6">Página não encontrada</h1>
-        <p className="mt-3 text-sm text-ink-soft">O endereço não existe ou foi movido.</p>
-        <Link to="/" className="mt-6 inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-violet">
-          Voltar ao início
-        </Link>
-      </div>
-    </div>
-  );
+  return <ErrorScreen kind="not-found" />;
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-
   return (
-    <div className="grid min-h-dvh place-items-center bg-background px-5">
-      <div className="max-w-md text-center">
-        <h1 className="page-title mt-2">Esta página não carregou</h1>
-        <p className="mt-3 text-sm text-ink-soft">Tente novamente em instantes ou volte para o início.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-2">
+    <ErrorScreen
+      kind="error"
+      detail={error instanceof Error ? error.message : String(error)}
+      actions={
+        <>
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground"
+            className="inline-flex h-12 items-center rounded-md bg-white px-5 font-medium text-[#1e0b3f] hover:bg-[#f3f0fa]"
           >
             Tentar novamente
           </button>
-          <a href="/" className="inline-flex h-11 items-center justify-center rounded-md border border-line bg-sheet px-5 text-sm font-medium hover:bg-muted">
-            Início
-          </a>
-        </div>
-      </div>
-    </div>
+          <a href="/" className="pi-ghost h-12 px-5">Voltar ao início</a>
+        </>
+      }
+    />
   );
 }
 

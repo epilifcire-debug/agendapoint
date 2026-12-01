@@ -3,25 +3,42 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#f4f3f7" />
+<meta name="theme-color" content="#140a2c" />
 <title>Sem conexão — Agenda Point do Ingresso</title>
 <style>
-  html,body{margin:0;height:100%;background:#f4f3f7;color:#1e0b3f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  main{min-height:100%;display:grid;place-items:center;padding:24px;text-align:center}
-  img{width:72px;height:72px;border-radius:50%;background:#fff;border:1px solid #e2dfea}
-  h1{font-size:28px;letter-spacing:-.02em;margin:24px 0 8px}
-  p{color:#5b5470;margin:0 auto;max-width:320px;line-height:1.6}
-  button{margin-top:28px;height:44px;padding:0 20px;border-radius:6px;border:0;background:#1e0b3f;color:#fff;font-weight:500;font-size:15px}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:#140a2c;color:#fff;font-family:"Onest Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{min-height:100dvh;display:grid;align-content:center;gap:40px;max-width:1152px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
+  @media (min-width:768px){main{grid-template-columns:1.15fr 1fr;align-items:center}}
+  .brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;margin-bottom:24px}
+  .brand img{width:40px;height:40px;border-radius:50%;background:#fff}
+  .strip{display:block;width:120px;height:10px;background:#e8246e}
+  h1{font-family:"Big Shoulders Display Variable","Arial Narrow",Impact,sans-serif;font-weight:700;text-transform:uppercase;line-height:.9;font-size:clamp(52px,9vw,88px);margin:20px 0}
+  p{color:#c9c1dd;font-size:18px;line-height:1.6;max-width:28rem;margin:0}
+  button{margin-top:20px;height:48px;padding:0 20px;border-radius:6px;border:0;background:#fff;color:#1e0b3f;font:500 16px/1 inherit;cursor:pointer}
+  .ticket{transform:rotate(-2deg);display:grid;grid-template-columns:92px 1fr;background:#1b1230;border:1px solid #2f2547;border-radius:16px;max-width:420px;width:100%;margin:0 auto}
+  .stub{display:grid;place-content:center;text-align:center;padding:16px 8px;border-right:2px dashed #2f2547;color:#ff86b0;font-family:"Big Shoulders Display Variable","Arial Narrow",Impact,sans-serif}
+  .stub b{font-size:40px;line-height:.9}.stub small{font-size:14px;text-transform:uppercase;margin-top:4px}
+  .body{padding:16px 24px;display:grid;gap:6px}
+  .body strong{font-family:"Big Shoulders Display Variable","Arial Narrow",Impact,sans-serif;font-size:26px;font-weight:600}
+  .body span{color:#c9c1dd;font-size:14px}
+  footer{max-width:1152px;margin:0 auto;padding:0 20px 24px;font-size:12px;color:#c9c1dd}
 </style>
 </head>
 <body>
 <main>
   <div>
-    <img src="/icons/icon-192.png" alt="" />
+    <div class="brand"><img src="/icons/icon-192.png" alt="" />Point do Ingresso</div>
+    <span class="strip"></span>
     <h1>Você está sem conexão</h1>
-    <p>A Agenda Point do Ingresso precisa de internet para mostrar dados atualizados. Verifique a conexão e tente de novo.</p>
-    <button onclick="location.reload()">Tentar novamente</button>
+    <p>A agenda precisa de internet para mostrar os dados atualizados. Verifique a conexão e tente de novo.</p>
+    <button type="button" onclick="location.reload()">Tentar novamente</button>
+  </div>
+  <div class="ticket" aria-hidden="true">
+    <div class="stub"><b>OFF</b><small>Rede</small></div>
+    <div class="body"><strong>Sem sinal</strong><span>Seus dados continuam salvos</span></div>
   </div>
 </main>
+<footer>by: <b>efcsys</b></footer>
 </body>
 </html>

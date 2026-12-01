@@ -1,3 +1,4 @@
+import { ErrorScreen } from "@/components/ErrorScreen";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CalendarDays, Copy, ExternalLink, MapPin, Play, Share2, Ticket } from "lucide-react";
@@ -192,7 +193,7 @@ export function ManagedEventPublicPage({ artist, event }: { artist: PublicManage
   </div>;
 }
 
-function NotFound() { return <main className="grid min-h-dvh place-items-center bg-paper px-5 text-center"><div><img src={logoUrl} alt="" className="mx-auto mb-6 h-14 w-14 rounded-full border border-line bg-white" /><h1 className="page-title">Página não encontrada</h1><p className="mt-2 text-muted-foreground">Esta página não está publicada ou não existe.</p></div></main>; }
+function NotFound() { return <ErrorScreen kind="unpublished" />; }
 function normalizePhone(value: string) { const digits = value.replace(/\D/g, ""); return digits.length <= 11 ? `55${digits}` : digits; }
 function normalizeUrl(value: string) { return /^https?:\/\//i.test(value) ? value : `https://${value}`; }
 const TZ = "America/Sao_Paulo";
