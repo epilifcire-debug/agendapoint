@@ -89,8 +89,8 @@ export function ManagedArtistPublicPage({ artist, events, media }: { artist: Pub
       <header className={`pi-stage relative isolate overflow-hidden bg-stage text-white ${photo ? "min-h-[560px] md:min-h-[600px]" : ""}`}>
         {/* Foto ocupa o cartaz inteiro, centrada no rosto; o nome fica por cima dela. */}
         {photo && <>
-          <img src={photo} alt={`Foto de ${artist.artist_name}`} className="pi-duotone absolute inset-0 -z-20 h-full w-full object-cover object-[50%_20%] md:object-[72%_25%]" />
-          <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--stage)_0%,rgba(20,10,44,0.75)_38%,rgba(20,10,44,0.15)_75%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(20,10,44,0.7)_40%,rgba(20,10,44,0)_75%)]" />
+          <img src={photo} alt={`Foto de ${artist.artist_name}`} className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_20%] md:object-[72%_25%]" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--stage)_0%,rgba(20,10,44,0.7)_32%,rgba(20,10,44,0)_65%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(20,10,44,0.65)_35%,rgba(20,10,44,0)_62%)]" />
         </>}
         <div className={`pt-safe mx-auto flex w-full flex-col gap-4 px-5 pb-10 sm:px-10 ${photo ? "min-h-[560px] max-w-6xl md:min-h-[600px]" : "min-h-[340px] max-w-[880px] sm:!px-6"}`}>
           <div className="flex items-center justify-between py-5">
@@ -162,7 +162,7 @@ export function ManagedEventPublicPage({ artist, event }: { artist: PublicManage
   const when = formatWhen(event.starts_at, event.ends_at);
   return <div className="min-h-dvh bg-paper text-ink">
     <header className="pi-stage relative isolate overflow-hidden bg-stage text-white">
-      {(event.banner_url || artist.cover_url) && <img src={event.banner_url || artist.cover_url || ""} alt="" className="pi-duotone absolute inset-0 -z-10 h-full w-full object-cover opacity-35" />}
+      {(event.banner_url || artist.cover_url) && <img src={event.banner_url || artist.cover_url || ""} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45" />}
       <div className="pt-safe mx-auto flex min-h-[360px] max-w-[880px] flex-col gap-4 px-5 pb-10 sm:px-6">
         <div className="flex items-center justify-between py-5">
           <Link to="/" aria-label="Point do Ingresso"><img src={logoUrl} alt="" className="h-9 w-9 rounded-full bg-white" /></Link>

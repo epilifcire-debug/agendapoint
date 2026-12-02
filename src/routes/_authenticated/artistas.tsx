@@ -169,7 +169,7 @@ function ArtistsPage() {
         <aside className="grid content-start gap-3">
           <h2 className="section-title">Como o público vê</h2>
           <div className="pi-stage overflow-hidden rounded-2xl bg-stage text-white">
-            {selected?.cover_url && <img src={selected.cover_url} alt="" className="pi-duotone h-28 w-full object-cover" />}
+            {selected?.cover_url && <img src={selected.cover_url} alt="" className="h-28 w-full object-cover" />}
             <div className="grid gap-2 p-5"><span className="pi-strip !h-2 !w-20" /><span className="text-sm text-[#c9c1dd]">{[form.genre, [form.city, form.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Gênero · Cidade"}</span><p className="poster-title text-[56px] break-words">{form.artist_name || "Nome do artista"}</p></div>
           </div>
           {selected ? <div className="grid grid-cols-2 gap-3"><UploadField label="Trocar foto" src={selected.avatar_url} disabled={busy} onFile={file => run(() => upload(file, "avatar"))} /><UploadField label="Trocar capa" src={selected.cover_url} disabled={busy} onFile={file => run(() => upload(file, "cover"))} /></div> : <p className="text-sm text-ink-soft">Depois de criar o artista você poderá enviar foto e capa.</p>}
