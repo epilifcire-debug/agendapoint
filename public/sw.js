@@ -4,7 +4,7 @@
  * - Navegação: sempre rede; sem conexão mostra /offline.html.
  * - Nunca cacheia server functions, APIs, Supabase ou Google (dados dinâmicos/sensíveis).
  */
-const VERSION = "1.8.2";
+const VERSION = "1.9.0";
 const STATIC_CACHE = `ap-static-${VERSION}`;
 const RUNTIME_CACHE = `ap-runtime-${VERSION}`;
 const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png", "/favicon.png", "/manifest.webmanifest"];

@@ -99,7 +99,10 @@ function ArtistsPage() {
     if (error) throw error;
     await confirmFn({ data: { artistId: selectedId, purpose, path: signed.path, ...(eventId ? { eventId } : {}) } });
     purpose === "gallery" ? await refreshMedia() : purpose === "banner" ? await refreshEvents() : await refresh();
-    toast.success("Imagem salva.");
+    // Capa pequena fica borrada se esticada no topo da página pública: avisa o tamanho ideal.
+    const dims = purpose === "cover" || purpose === "banner" ? await imageSize(file) : null;
+    if (dims && dims.w < 1600) toast.warning(`Imagem salva, mas é pequena (${dims.w} × ${dims.h} px). Para a capa ficar nítida no computador, use uma foto com 1600 px de largura ou mais, sem textos por cima.`, { duration: 9000 });
+    else toast.success("Imagem salva.");
   };
   const [statusFilter, setStatusFilter] = useState<"all" | ManagedArtist["status"]>("all");
   const openArtist = (a: ManagedArtist, t: "profile" | "events" | "gallery" = "profile") => { setSelectedId(a.id); setCreating(false); setTab(t === "profile" && admin.data && !admin.data.isAdmin ? "events" : t); setForm(artistForm(a)); setEvent(emptyEvent()); setEventId(null); window.scrollTo({ top: 0 }); };
@@ -172,7 +175,7 @@ function ArtistsPage() {
             {selected?.cover_url && <img src={selected.cover_url} alt="" className="h-28 w-full object-cover" />}
             <div className="grid gap-2 p-5"><span className="pi-strip !h-2 !w-20" /><span className="text-sm text-[#c9c1dd]">{[form.genre, [form.city, form.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Gênero · Cidade"}</span><p className="poster-title text-[56px] break-words">{form.artist_name || "Nome do artista"}</p></div>
           </div>
-          {selected ? <div className="grid grid-cols-2 gap-3"><UploadField label="Trocar foto" src={selected.avatar_url} disabled={busy} onFile={file => run(() => upload(file, "avatar"))} /><UploadField label="Trocar capa" src={selected.cover_url} disabled={busy} onFile={file => run(() => upload(file, "cover"))} /></div> : <p className="text-sm text-ink-soft">Depois de criar o artista você poderá enviar foto e capa.</p>}
+          {selected ? <><div className="grid grid-cols-2 gap-3"><UploadField label="Trocar foto" src={selected.avatar_url} disabled={busy} onFile={file => run(() => upload(file, "avatar"))} /><UploadField label="Trocar capa" src={selected.cover_url} disabled={busy} onFile={file => run(() => upload(file, "cover"))} /></div><p className="text-xs text-ink-soft">Capa: foto na horizontal, com 1600 px de largura ou mais e sem textos por cima.</p></> : <p className="text-sm text-ink-soft">Depois de criar o artista você poderá enviar foto e capa.</p>}
           {selected && <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-line bg-sheet px-4 py-3">
             <div className="min-w-0"><div className="text-sm font-medium">Excluir artista</div><div className="text-sm text-ink-soft">Apaga também os shows e a galeria.</div></div>
             <Button type="button" variant="outline" className="shrink-0 border-[var(--pink-ink)]/40 text-[var(--pink-ink)] hover:bg-[var(--pink-ink)]/5 hover:text-[var(--pink-ink)]" disabled={busy} onClick={() => setToDelete(selected)}><Trash2 /> Excluir</Button>
@@ -287,4 +290,15 @@ function ProducerField({ artist, onSaved }: { artist: ManagedArtist; onSaved: ()
       </span>
     </label>
   );
+}
+
+async function imageSize(file: File): Promise<{ w: number; h: number } | null> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const out = { w: bmp.width, h: bmp.height };
+    bmp.close();
+    return out;
+  } catch {
+    return null;
+  }
 }
