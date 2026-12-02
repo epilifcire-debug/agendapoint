@@ -12,7 +12,6 @@ import {
   startGoogleCalendarConnect,
 } from "@/lib/googleCalendar.functions";
 import { connectAppUser } from "@/lib/googleConnectClient";
-import { AdminAccounts } from "@/components/AdminAccounts";
 import { PageHeader } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { InstallAppButton } from "@/components/PwaRegister";
@@ -138,7 +137,10 @@ function SettingsPage() {
         </div>
       </section>
 
-      {isMaster && <div className="mt-8 max-w-3xl"><AdminAccounts /></div>}
+      {isMaster && <div className="panel mt-8 flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
+        <div><h2 className="font-medium">Usuários</h2><p className="text-sm text-ink-soft">Crie, bloqueie ou exclua contas de Produtor e Point.</p></div>
+        <Button asChild variant="outline"><Link to="/usuarios">Abrir Usuários</Link></Button>
+      </div>}
     </div>
   );
 }

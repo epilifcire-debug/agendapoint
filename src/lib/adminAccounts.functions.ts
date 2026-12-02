@@ -6,8 +6,8 @@ import { PROVISIONAL_PASSWORD, USERNAME_RE, loginEmail, normalizeUsername, usern
 const accountId = z.object({ id: z.string().uuid() });
 
 /** producer = Administrador Produtor; point = Administrador Point (só vê); admin = legado. */
-export type AccountKind = "admin" | "producer" | "point";
-const ROLE_OF: Record<Exclude<AccountKind, "admin">, "admin_producer" | "admin_point"> = { producer: "admin_producer", point: "admin_point" };
+export type AccountKind = "master" | "admin" | "producer" | "point";
+const ROLE_OF: Record<"producer" | "point", "admin_producer" | "admin_point"> = { producer: "admin_producer", point: "admin_point" };
 
 async function requireMediumAdmin(id: string, callerId: string) {
   if (id === callerId) throw new Error("Você não pode alterar sua própria conta.");
@@ -33,8 +33,15 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
     const admins = new Set((roles ?? []).filter((row) => row.role === "admin" && !masters.has(row.user_id)).map((row) => row.user_id));
     const producers = new Set((roles ?? []).filter((row) => row.role === "admin_producer" && !masters.has(row.user_id) && !admins.has(row.user_id)).map((row) => row.user_id));
     const points = new Set((roles ?? []).filter((row) => row.role === "admin_point" && !masters.has(row.user_id)).map((row) => row.user_id));
-    const kindOf = (id: string): AccountKind | null => (admins.has(id) ? "admin" : producers.has(id) ? "producer" : points.has(id) ? "point" : null);
-    const accounts: { id: string; email: string; username: string | null; name: string; active: boolean; createdAt: string; kind: AccountKind }[] = [];
+    const kindOf = (id: string): AccountKind | null => (masters.has(id) ? "master" : admins.has(id) ? "admin" : producers.has(id) ? "producer" : points.has(id) ? "point" : null);
+    // Artistas ligados a cada produtor (para a tela de Usuários).
+    const { data: linked } = await supabaseAdmin.from("managed_artists").select("producer_id").not("producer_id", "is", null);
+    const artistCount = new Map<string, number>();
+    for (const row of linked ?? []) if (row.producer_id) artistCount.set(row.producer_id, (artistCount.get(row.producer_id) ?? 0) + 1);
+    const accounts: {
+      id: string; email: string; username: string | null; name: string; active: boolean; createdAt: string; kind: AccountKind;
+      lastSignInAt: string | null; provisional: boolean; artists: number; isSelf: boolean;
+    }[] = [];
     for (let page = 1; ; page++) {
       const { data, error: usersError } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 100 });
       if (usersError) throw usersError;
@@ -43,6 +50,10 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
         if (kind) accounts.push({
           id: user.id, username: usernameFromEmail(user.email), email: String(user.user_metadata?.contact_email ?? (usernameFromEmail(user.email) ? "" : user.email ?? "")), name: String(user.user_metadata?.full_name ?? ""), createdAt: user.created_at, kind,
           active: !user.banned_until || new Date(user.banned_until).getTime() <= Date.now(),
+          lastSignInAt: user.last_sign_in_at ?? null,
+          provisional: user.app_metadata?.must_change_password === true,
+          artists: artistCount.get(user.id) ?? 0,
+          isSelf: user.id === context.userId,
         });
       }
       if (data.users.length < 100) break;

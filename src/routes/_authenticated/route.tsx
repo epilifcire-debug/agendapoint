@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, Link, useRouter, useLocation } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, LayoutDashboard, LogOut, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, LayoutDashboard, LogOut, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { amIAdmin } from "@/lib/admin.functions";
 import { BrandMark, EfcsysSignature, ThemeToggle } from "@/components/brand";
@@ -20,12 +20,13 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
-type NavItem = { to: string; label: string; short: string; icon: LucideIcon; managerOnly?: boolean };
+type NavItem = { to: string; label: string; short: string; icon: LucideIcon; managerOnly?: boolean; masterOnly?: boolean };
 
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Painel", short: "Painel", icon: LayoutDashboard },
   { to: "/artistas", label: "Artistas", short: "Artistas", icon: Users, managerOnly: true },
   { to: "/agenda", label: "Agenda", short: "Agenda", icon: CalendarDays, managerOnly: true },
+  { to: "/usuarios", label: "Usuários", short: "Usuários", icon: UserCog, masterOnly: true },
   { to: "/settings", label: "Configurações", short: "Ajustes", icon: SlidersHorizontal },
 ];
 
@@ -38,7 +39,7 @@ function AuthenticatedLayout() {
   const admin = useQuery({ queryKey: ["am-i-admin"], queryFn: () => adminFn() });
   const d = admin.data;
   const isManager = !!d && (d.isAdmin || d.isProducer || d.isPoint);
-  const items = NAV.filter((item) => (item.managerOnly ? isManager || admin.isLoading : true));
+  const items = NAV.filter((item) => (item.masterOnly ? d?.isMaster === true : item.managerOnly ? isManager || admin.isLoading : true));
   const role = !d ? "" : d.isMaster ? "Administrador Master" : d.isProducer ? "Administrador Produtor" : d.isPoint ? "Administrador Point" : d.isAdmin ? "Administrador" : "Sem acesso";
   const name = (user.user_metadata?.full_name as string | undefined) || user.email || "Conta";
 
