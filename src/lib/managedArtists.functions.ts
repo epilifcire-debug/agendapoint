@@ -71,6 +71,8 @@ export type ManagedArtist = {
   soundcloud: string | null;
   avatar_path: string | null;
   cover_path: string | null;
+  cover_mobile_path: string | null;
+  cover_mobile_url?: string | null;
   avatar_url?: string | null;
   cover_url?: string | null;
   status: "draft" | "published" | "hidden" | "archived";
@@ -132,7 +134,7 @@ export const listManagedArtists = createServerFn({ method: "GET" })
     else if (!roles.isMaster && !roles.isPoint) query = query.eq("owner_admin_id", context.userId);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    return { artists: await addSignedUrls((data ?? []) as ManagedArtist[], [["avatar_path", "avatar_url"], ["cover_path", "cover_url"]]) };
+    return { artists: await addSignedUrls((data ?? []) as ManagedArtist[], [["avatar_path", "avatar_url"], ["cover_path", "cover_url"], ["cover_mobile_path", "cover_mobile_url"]]) };
   });
 
 export const createManagedArtist = createServerFn({ method: "POST" })
@@ -223,7 +225,7 @@ export const deleteManagedArtist = createServerFn({ method: "POST" })
     const { assertAdmin } = await import("@/server/adminGuard.server");
     const roles = await assertAdmin(context.supabase, context.userId);
 
-    let find = context.supabase.from("managed_artists").select("id, artist_name, avatar_path, cover_path").eq("id", data.id);
+    let find = context.supabase.from("managed_artists").select("id, artist_name, avatar_path, cover_path, cover_mobile_path").eq("id", data.id);
     if (!roles.isMaster) find = find.eq("owner_admin_id", context.userId);
     const { data: artist, error: findError } = await find.maybeSingle();
     if (findError) throw new Error(findError.message);
@@ -231,7 +233,7 @@ export const deleteManagedArtist = createServerFn({ method: "POST" })
 
     const { data: media } = await context.supabase.from("managed_artist_media").select("storage_path").eq("artist_id", data.id);
     const isStoragePath = (v: unknown): v is string => typeof v === "string" && !!v && !/^https?:\/\//i.test(v);
-    const paths = [artist.avatar_path, artist.cover_path, ...(media ?? []).map((m) => m.storage_path)].filter(isStoragePath);
+    const paths = [artist.avatar_path, artist.cover_path, artist.cover_mobile_path, ...(media ?? []).map((m) => m.storage_path)].filter(isStoragePath);
 
     let del = context.supabase.from("managed_artists").delete().eq("id", data.id);
     if (!roles.isMaster) del = del.eq("owner_admin_id", context.userId);
@@ -307,11 +309,11 @@ export const deleteManagedMedia = createServerFn({ method: "POST" })
 export const prepareManagedUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({
-    artistId: z.string().uuid(), purpose: z.enum(["avatar", "cover", "banner", "gallery"]), extension: z.enum(["jpg", "jpeg", "png", "webp"]),
+    artistId: z.string().uuid(), purpose: z.enum(["avatar", "cover", "cover_mobile", "banner", "gallery"]), extension: z.enum(["jpg", "jpeg", "png", "webp"]),
   }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertArtistAccess } = await import("@/server/adminGuard.server");
-    const { artist } = await assertArtistAccess(context.userId, data.artistId, data.purpose === "avatar" || data.purpose === "cover" ? "profile" : "agenda");
+    const { artist } = await assertArtistAccess(context.userId, data.artistId, data.purpose === "avatar" || data.purpose === "cover" || data.purpose === "cover_mobile" ? "profile" : "agenda");
     const path = `managed/${artist.owner_admin_id}/${data.artistId}/${data.purpose}-${crypto.randomUUID()}.${data.extension}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: signed, error } = await supabaseAdmin.storage.from("avatars").createSignedUploadUrl(path);
@@ -322,17 +324,17 @@ export const prepareManagedUpload = createServerFn({ method: "POST" })
 export const confirmManagedUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({
-    artistId: z.string().uuid(), purpose: z.enum(["avatar", "cover", "banner", "gallery"]), path: z.string().min(1).max(500), eventId: z.string().uuid().optional(),
+    artistId: z.string().uuid(), purpose: z.enum(["avatar", "cover", "cover_mobile", "banner", "gallery"]), path: z.string().min(1).max(500), eventId: z.string().uuid().optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertArtistAccess } = await import("@/server/adminGuard.server");
-    const { artist } = await assertArtistAccess(context.userId, data.artistId, data.purpose === "avatar" || data.purpose === "cover" ? "profile" : "agenda");
+    const { artist } = await assertArtistAccess(context.userId, data.artistId, data.purpose === "avatar" || data.purpose === "cover" || data.purpose === "cover_mobile" ? "profile" : "agenda");
     if (!data.path.startsWith(`managed/${artist.owner_admin_id}/${data.artistId}/${data.purpose}-`)) throw new Error("Arquivo inválido.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: files, error: fileError } = await supabaseAdmin.storage.from("avatars").list(`managed/${artist.owner_admin_id}/${data.artistId}`, { search: data.path.split("/").at(-1) });
     if (fileError || !files?.some(file => data.path.endsWith(`/${file.name}`))) throw new Error("Arquivo não encontrado.");
-    if (data.purpose === "avatar" || data.purpose === "cover") {
-      const changes = data.purpose === "avatar" ? { avatar_path: data.path } : { cover_path: data.path };
+    if (data.purpose === "avatar" || data.purpose === "cover" || data.purpose === "cover_mobile") {
+      const changes = data.purpose === "avatar" ? { avatar_path: data.path } : data.purpose === "cover" ? { cover_path: data.path } : { cover_mobile_path: data.path };
       const { data: updated, error } = await context.supabase.from("managed_artists").update(changes).eq("id", data.artistId).select("id").maybeSingle();
       if (error) throw new Error(error.message);
       if (!updated) throw new Error("Artista não encontrado ou sem permissão.");

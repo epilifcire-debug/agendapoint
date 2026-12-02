@@ -196,16 +196,6 @@
   .pi-duotone { filter: grayscale(1) contrast(1.05); mix-blend-mode: luminosity; }
 }
 
-/* Foto pequena no topo do artista: bordas esquerda, direita e de cima esmaecidas. */
-@media (min-width: 48rem) {
-  .pi-hero-cut {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 85%, transparent), linear-gradient(to bottom, transparent, #000 18%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to right, transparent, #000 22%, #000 85%, transparent), linear-gradient(to bottom, transparent, #000 18%);
-    mask-composite: intersect;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 const slugSchema = z.string().trim().min(2).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-const publicArtistFields = "id, artist_name, slug, bio, genre, city, state, phone, whatsapp, contact_email, show_booking_contact, instagram, spotify, youtube, tiktok, sua_musica, twitter, soundcloud, avatar_path, cover_path" as const;
+const publicArtistFields = "id, artist_name, slug, bio, genre, city, state, phone, whatsapp, contact_email, show_booking_contact, instagram, spotify, youtube, tiktok, sua_musica, twitter, soundcloud, avatar_path, cover_path, cover_mobile_path" as const;
 const publicEventFields = "id, title, slug, banner_path, starts_at, ends_at, venue, city, state, address, maps_url, ticket_url, description, status" as const;
 
 function visibleArtistContacts<T extends { show_booking_contact: boolean; phone: string | null; whatsapp: string | null; contact_email: string | null }>(artist: T) {
@@ -30,7 +30,7 @@ export const getManagedPublicArtist = createServerFn({ method: "GET" })
       supabaseAdmin.from("managed_artist_media").select("id, kind, storage_path, external_url, caption").eq("artist_id", artist.id).eq("is_published", true).order("position"),
     ]);
     return {
-       artist: { ...visibleArtistContacts(artist), avatar_url: await signedUrl(artist.avatar_path), cover_url: await signedUrl(artist.cover_path) },
+       artist: { ...visibleArtistContacts(artist), avatar_url: await signedUrl(artist.avatar_path), cover_url: await signedUrl(artist.cover_path), cover_mobile_url: await signedUrl(artist.cover_mobile_path) },
       events: await Promise.all((events ?? []).map(async (event) => ({ ...event, banner_url: await signedUrl(event.banner_path) }))),
       media: await Promise.all((media ?? []).map(async (item) => ({ ...item, display_url: item.external_url ?? await signedUrl(item.storage_path) }))),
     };
@@ -47,7 +47,7 @@ export const getManagedPublicEvent = createServerFn({ method: "GET" })
       .eq("artist_id", artist.id).eq("slug", data.eventSlug).eq("is_published", true).maybeSingle();
     if (!event) return { artist: null, event: null };
     return {
-       artist: { ...visibleArtistContacts(artist), avatar_url: await signedUrl(artist.avatar_path), cover_url: await signedUrl(artist.cover_path) },
+       artist: { ...visibleArtistContacts(artist), avatar_url: await signedUrl(artist.avatar_path), cover_url: await signedUrl(artist.cover_path), cover_mobile_url: await signedUrl(artist.cover_mobile_path) },
       event: { ...event, banner_url: await signedUrl(event.banner_path) },
     };
   });

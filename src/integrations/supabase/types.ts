@@ -260,6 +260,7 @@ export type Database = {
           city: string | null
           contact_email: string | null
           cover_path: string | null
+          cover_mobile_path: string | null
           created_at: string
           genre: string | null
           id: string
@@ -289,6 +290,7 @@ export type Database = {
           city?: string | null
           contact_email?: string | null
           cover_path?: string | null
+          cover_mobile_path?: string | null
           created_at?: string
           genre?: string | null
           id?: string
@@ -318,6 +320,7 @@ export type Database = {
           city?: string | null
           contact_email?: string | null
           cover_path?: string | null
+          cover_mobile_path?: string | null
           created_at?: string
           genre?: string | null
           id?: string

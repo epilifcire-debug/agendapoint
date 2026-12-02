@@ -90,7 +90,7 @@ function ArtistsPage() {
   const link = (artist: ManagedArtist) => `${window.location.origin}/artistas/${artist.slug}`;
   const copy = async (url: string) => { await navigator.clipboard.writeText(url); toast.success("Link copiado."); };
   const share = async (artist: ManagedArtist) => { if (navigator.share) { try { await navigator.share({ title: `Agenda de ${artist.artist_name}`, url: link(artist) }); } catch { /* Cancelled */ } } else await copy(link(artist)); };
-  const upload = async (file: File, purpose: "avatar" | "cover" | "banner" | "gallery", eventId?: string) => {
+  const upload = async (file: File, purpose: "avatar" | "cover" | "cover_mobile" | "banner" | "gallery", eventId?: string) => {
     if (!selectedId) return;
     const ext = file.name.split(".").at(-1)?.toLowerCase();
     if (!ext || !["jpg", "jpeg", "png", "webp"].includes(ext) || !file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) throw new Error("Escolha uma imagem JPG, PNG ou WebP de até 5 MB.");
@@ -100,8 +100,9 @@ function ArtistsPage() {
     await confirmFn({ data: { artistId: selectedId, purpose, path: signed.path, ...(eventId ? { eventId } : {}) } });
     purpose === "gallery" ? await refreshMedia() : purpose === "banner" ? await refreshEvents() : await refresh();
     // Capa pequena fica borrada se esticada no topo da página pública: avisa o tamanho ideal.
-    const dims = purpose === "cover" || purpose === "banner" ? await imageSize(file) : null;
-    if (dims && dims.w < 1600) toast.warning(`Imagem salva, mas é pequena (${dims.w} × ${dims.h} px). Para a capa ficar nítida no computador, use uma foto com 1600 px de largura ou mais, sem textos por cima.`, { duration: 9000 });
+    const minWidth = purpose === "cover" || purpose === "banner" ? 1600 : purpose === "cover_mobile" ? 900 : 0;
+    const dims = minWidth ? await imageSize(file) : null;
+    if (dims && dims.w < minWidth) toast.warning(`Imagem salva, mas é pequena (${dims.w} × ${dims.h} px). Para ficar nítida, use uma foto com ${minWidth} px de largura ou mais, sem textos por cima.`, { duration: 9000 });
     else toast.success("Imagem salva.");
   };
   const [statusFilter, setStatusFilter] = useState<"all" | ManagedArtist["status"]>("all");
@@ -175,7 +176,7 @@ function ArtistsPage() {
             {selected?.cover_url && <img src={selected.cover_url} alt="" className="h-28 w-full object-cover" />}
             <div className="grid gap-2 p-5"><span className="pi-strip !h-2 !w-20" /><span className="text-sm text-[#c9c1dd]">{[form.genre, [form.city, form.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Gênero · Cidade"}</span><p className="poster-title text-[56px] break-words">{form.artist_name || "Nome do artista"}</p></div>
           </div>
-          {selected ? <><div className="grid grid-cols-2 gap-3"><UploadField label="Trocar foto" src={selected.avatar_url} disabled={busy} onFile={file => run(() => upload(file, "avatar"))} /><UploadField label="Trocar capa" src={selected.cover_url} disabled={busy} onFile={file => run(() => upload(file, "cover"))} /></div><p className="text-xs text-ink-soft">Capa: foto na horizontal, com 1600 px de largura ou mais e sem textos por cima.</p></> : <p className="text-sm text-ink-soft">Depois de criar o artista você poderá enviar foto e capa.</p>}
+          {selected ? <><div className="grid gap-3 sm:grid-cols-3"><UploadField label="Foto do perfil" src={selected.avatar_url} disabled={busy} onFile={file => run(() => upload(file, "avatar"))} /><UploadField label="Capa do computador" src={selected.cover_url} disabled={busy} onFile={file => run(() => upload(file, "cover"))} /><UploadField label="Capa do celular" src={selected.cover_mobile_url} disabled={busy} onFile={file => run(() => upload(file, "cover_mobile"))} /></div><p className="text-xs text-ink-soft">Capa do computador: foto deitada, com 1920 × 800 px ou mais. Capa do celular: foto em pé, com 1080 × 1350 px ou mais. Sem textos por cima. Sem a capa do celular, o celular usa a do computador.</p></> : <p className="text-sm text-ink-soft">Depois de criar o artista você poderá enviar foto e capa.</p>}
           {selected && <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-line bg-sheet px-4 py-3">
             <div className="min-w-0"><div className="text-sm font-medium">Excluir artista</div><div className="text-sm text-ink-soft">Apaga também os shows e a galeria.</div></div>
             <Button type="button" variant="outline" className="shrink-0 border-[var(--pink-ink)]/40 text-[var(--pink-ink)] hover:bg-[var(--pink-ink)]/5 hover:text-[var(--pink-ink)]" disabled={busy} onClick={() => setToDelete(selected)}><Trash2 /> Excluir</Button>

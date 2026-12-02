@@ -1,6 +1,6 @@
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { CalendarDays, Copy, ExternalLink, MapPin, Play, Share2, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { EfcsysSignature, Ingresso, accentFor, logoUrl } from "@/components/brand";
@@ -28,6 +28,7 @@ export type PublicManagedArtist = {
   soundcloud: string | null;
   avatar_url: string | null;
   cover_url: string | null;
+  cover_mobile_url?: string | null;
 };
 
 export type PublicManagedEvent = {
@@ -83,11 +84,14 @@ export function ManagedArtistPublicPage({ artist, events, media }: { artist: Pub
   };
 
   const accent = accentFor(artist.id);
-  const photo = artist.cover_url || artist.avatar_url;
+  // Capa do computador e capa do celular; cada uma cai na outra (e na foto do perfil) se faltar.
+  const desktopPhoto = artist.cover_url || artist.cover_mobile_url || artist.avatar_url;
+  const mobilePhoto = artist.cover_mobile_url || artist.cover_url || artist.avatar_url;
+  const photo = desktopPhoto || mobilePhoto;
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <header className={`pi-stage relative isolate overflow-hidden bg-stage text-white ${photo ? "min-h-[560px] md:min-h-[600px]" : ""}`}>
-        {photo && <HeroPhoto src={photo} alt={`Foto de ${artist.artist_name}`} />}
+        {photo && <HeroPhoto desktop={desktopPhoto} mobile={mobilePhoto} alt={`Foto de ${artist.artist_name}`} />}
         <div className={`pt-safe mx-auto flex w-full flex-col gap-4 px-5 pb-10 sm:px-10 ${photo ? "min-h-[560px] max-w-6xl md:min-h-[600px]" : "min-h-[340px] max-w-[880px] sm:!px-6"}`}>
           <div className="flex items-center justify-between py-5">
             <Link to="/" aria-label="Point do Ingresso"><img src={logoUrl} alt="" className="h-9 w-9 rounded-full bg-white" /></Link>
@@ -209,60 +213,17 @@ function formatWhen(startIso: string, endIso?: string | null) {
   return `${date}, das ${hour(start)} às ${hour(end)}${nextDay}`;
 }
 /**
- * Foto do topo da página do artista.
- * - Foto grande o bastante: ocupa o cartaz inteiro, enquadrada no rosto.
- * - Foto pequena (seria esticada mais de 1,3x e ficaria borrada): aparece nítida,
- *   no máximo 1,25x o tamanho dela, encostada à direita e com bordas suaves, sobre
- *   a própria foto desfocada.
+ * Foto do topo da página do artista: ocupa o cartaz inteiro. O celular (até 767 px)
+ * recebe a capa do celular, foto em pé; o computador, a capa deitada.
  */
-function HeroPhoto({ src, alt }: { src: string; alt: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [full, setFull] = useState(true);
-
-  useEffect(() => {
-    if (!size || !box.current) return;
-    const check = () => {
-      const r = box.current!.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      // Quanto a foto seria esticada para cobrir o cartaz, em pixels reais da tela.
-      const stretch = Math.max((r.width * dpr) / size.w, (r.height * dpr) / size.h) / dpr;
-      setFull(stretch <= 1.3);
-    };
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(box.current);
-    return () => ro.disconnect();
-  }, [size]);
-
-  const read = (img: HTMLImageElement | null) => {
-    if (img?.complete && img.naturalWidth && !size) setSize({ w: img.naturalWidth, h: img.naturalHeight });
-  };
-  const onLoad = (e: React.SyntheticEvent<HTMLImageElement>) => read(e.currentTarget);
-  const shade = full
-    ? "bg-[linear-gradient(to_top,var(--stage)_0%,rgba(20,10,44,0.7)_32%,rgba(20,10,44,0)_65%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(20,10,44,0.65)_35%,rgba(20,10,44,0)_62%)]"
-    : "bg-[linear-gradient(to_top,var(--stage)_0%,rgba(20,10,44,0.75)_30%,rgba(20,10,44,0.2)_60%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(20,10,44,0.8)_38%,rgba(20,10,44,0.25)_70%)]";
-
+function HeroPhoto({ desktop, mobile, alt }: { desktop: string | null; mobile: string | null; alt: string }) {
   return (
-    <div ref={box} aria-hidden={!full || undefined} className="absolute inset-0 -z-10 overflow-hidden">
-      {full ? (
-        <img ref={read} src={src} alt={alt} onLoad={onLoad} className="absolute inset-0 h-full w-full object-cover object-[50%_20%] md:object-[72%_25%]" />
-      ) : (
-        <>
-          {/* Fundo: a própria foto, desfocada e escurecida, só para dar cor. */}
-          <img src={src} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
-          {/* Frente: a foto nítida, nunca maior que o tamanho original. */}
-          <img
-            src={src}
-            alt={alt}
-            ref={read}
-            onLoad={onLoad}
-            style={size ? { maxWidth: Math.round(size.w * 1.25), maxHeight: Math.round(size.h * 1.25) } : undefined}
-            className="absolute top-0 left-1/2 h-[62%] w-auto max-w-full -translate-x-1/2 object-contain [mask-image:linear-gradient(to_bottom,black_70%,transparent)] md:top-auto md:right-[4%] md:bottom-0 md:left-auto md:h-[92%] md:max-w-[58%] md:translate-x-0 pi-hero-cut"
-          />
-        </>
-      )}
-      <div className={`absolute inset-0 ${shade}`} />
+    <div className="absolute inset-0 -z-10 overflow-hidden">
+      <picture>
+        {mobile && <source media="(max-width: 767px)" srcSet={mobile} />}
+        <img src={desktop || mobile || ""} alt={alt} className="absolute inset-0 h-full w-full object-cover object-[50%_20%] md:object-[72%_25%]" />
+      </picture>
+      <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--stage)_0%,rgba(20,10,44,0.7)_32%,rgba(20,10,44,0)_65%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(20,10,44,0.65)_35%,rgba(20,10,44,0)_62%)]" />
     </div>
   );
 }
