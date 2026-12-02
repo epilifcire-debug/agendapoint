@@ -86,23 +86,25 @@ export function ManagedArtistPublicPage({ artist, events, media }: { artist: Pub
   const photo = artist.cover_url || artist.avatar_url;
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <header className={`pi-stage grid bg-stage text-white ${photo ? "md:grid-cols-[1fr_40%]" : ""}`}>
-        <div className={`pt-safe flex flex-col gap-4 px-5 pb-10 sm:px-10 ${photo ? "" : "mx-auto w-full max-w-[880px] min-h-[340px] sm:!px-6"}`}>
+      <header className={`pi-stage relative isolate overflow-hidden bg-stage text-white ${photo ? "min-h-[560px] md:min-h-[600px]" : ""}`}>
+        {/* Foto ocupa o cartaz inteiro, centrada no rosto; o nome fica por cima dela. */}
+        {photo && <>
+          <img src={photo} alt={`Foto de ${artist.artist_name}`} className="pi-duotone absolute inset-0 -z-20 h-full w-full object-cover object-[50%_20%] md:object-[72%_25%]" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--stage)_0%,rgba(20,10,44,0.75)_38%,rgba(20,10,44,0.15)_75%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(20,10,44,0.7)_40%,rgba(20,10,44,0)_75%)]" />
+        </>}
+        <div className={`pt-safe mx-auto flex w-full flex-col gap-4 px-5 pb-10 sm:px-10 ${photo ? "min-h-[560px] max-w-6xl md:min-h-[600px]" : "min-h-[340px] max-w-[880px] sm:!px-6"}`}>
           <div className="flex items-center justify-between py-5">
             <Link to="/" aria-label="Point do Ingresso"><img src={logoUrl} alt="" className="h-9 w-9 rounded-full bg-white" /></Link>
             <button type="button" onClick={shareAgenda} className="pi-ghost"><Share2 className="h-[18px] w-[18px]" /> Compartilhar</button>
           </div>
           <span className="pi-strip mt-auto" />
           {(artist.genre || location) && <p className="text-sm text-[#c9c1dd]">{[artist.genre, location].filter(Boolean).join(" · ")}</p>}
-          <h1 className="poster-title text-[64px] break-words sm:text-[88px] lg:text-[112px]">{artist.artist_name}</h1>
+          <h1 className="poster-title max-w-[14ch] text-[64px] break-words drop-shadow-[0_2px_12px_rgba(20,10,44,0.6)] sm:text-[88px] lg:text-[112px]">{artist.artist_name}</h1>
           <div className="flex flex-wrap gap-2">
             {bookingHref && artist.show_booking_contact && <a href={bookingHref} target={bookingHref.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="inline-flex h-11 items-center rounded-md bg-white px-4 text-sm font-medium text-[#1e0b3f] hover:bg-[#f3f0fa]">Contratar para show</a>}
             {socials.map((social) => <a key={social.label} href={social.href} target="_blank" rel="noreferrer" className="pi-ghost h-11">{social.label}</a>)}
           </div>
         </div>
-        {photo && <div className="relative order-first h-56 overflow-hidden bg-stage md:order-none md:h-auto md:min-h-[420px]">
-          <img src={photo} alt={`Foto de ${artist.artist_name}`} className="pi-duotone absolute inset-0 h-full w-full object-cover" />
-        </div>}
       </header>
 
       <main className="mx-auto grid max-w-[880px] gap-12 px-4 py-10 sm:px-6">
