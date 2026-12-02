@@ -35,7 +35,11 @@ function AgendaPage() {
 
   const admin = useQuery({ queryKey: ["am-i-admin"], queryFn: () => adminFn() });
   // Queries start together with the role check; the server enforces access anyway.
-  const isAdmin = admin.data?.isAdmin !== false;
+  // Master/Produtor/Point veem a agenda; só quem edita adiciona show; só o Master compartilha.
+  const d = admin.data;
+  const isAdmin = !d || d.isAdmin || d.isProducer || d.isPoint;
+  const canAdd = !!d && (d.isAdmin || d.isProducer);
+  const canShare = !!d && d.isAdmin;
 
   const artists = useQuery({
     queryKey: ["agenda-owners"],
@@ -151,8 +155,8 @@ function AgendaPage() {
         title="Agenda dos artistas"
         description="Shows de todos os artistas, em ordem de data."
         actions={<>
-          <Button variant="outline" onClick={() => { setLastToken(null); setShareOpen(true); }}><Share2 /> Compartilhar agenda</Button>
-          <Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button>
+          {canShare && <Button variant="outline" onClick={() => { setLastToken(null); setShareOpen(true); }}><Share2 /> Compartilhar agenda</Button>}
+          {canAdd && <Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button>}
         </>}
       />
 
@@ -217,7 +221,7 @@ function AgendaPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           title={view === "week" ? "Nenhum show nesta semana" : `Nenhum show em ${periodLabel}`}
-          actions={<><Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button>{hasFilters && <Button variant="outline" onClick={clearFilters}>Limpar filtros</Button>}</>}
+          actions={<>{canAdd && <Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button>}{hasFilters && <Button variant="outline" onClick={clearFilters}>Limpar filtros</Button>}</>}
         >
           Os shows adicionados aqui aparecem na página pública de cada artista.
         </EmptyState>
@@ -247,7 +251,7 @@ function AgendaPage() {
 
       <details className="panel mt-10 p-5 sm:p-6">
         <summary className="section-title cursor-pointer">Acesso de outros administradores</summary>
-        <AdminAccessSection />
+        {canShare && <AdminAccessSection />}
       </details>
 
       <EventDrawer open={drawer} onOpenChange={setDrawer} defaultArtistId={selected.length === 1 ? selected[0] : undefined} />

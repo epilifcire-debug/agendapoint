@@ -17,6 +17,7 @@ import {
 import { connectAppUser } from "@/lib/googleConnectClient";
 import { amIAdmin } from "@/lib/admin.functions";
 import { AdminDashboard } from "@/components/AdminDashboard";
+import { EmptyState } from "@/components/brand";
 import { PageHeader, StatCard } from "@/components/brand";
 import { GOOGLE_ENABLED } from "@/lib/features";
 
@@ -41,8 +42,15 @@ const emptyForm: EventForm = { summary: "", location: "", startISO: "", endISO: 
 function DashboardPage() {
   const adminFn = useServerFn(amIAdmin);
   const adminQ = useQuery({ queryKey: ["am-i-admin"], queryFn: () => adminFn() });
-  if (adminQ.data?.isAdmin) return <AdminDashboard />;
-  return <ArtistDashboard />;
+  const d = adminQ.data;
+  if (!d) return <div className="h-40 animate-pulse rounded-[10px] bg-sheet" aria-busy />;
+  if (d.isAdmin || d.isProducer || d.isPoint) return <AdminDashboard />;
+  // A conta de Artista saiu do sistema: os artistas são cadastrados pelo Master.
+  return (
+    <EmptyState title="Esta conta não tem acesso ao painel">
+      O acesso é dado pelo Administrador Master. Peça a ele para criar sua conta de Administrador Produtor ou Point.
+    </EmptyState>
+  );
 }
 
 function ArtistDashboard() {

@@ -33,7 +33,7 @@ export const amIAdmin = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { getRoles } = await import("@/server/roles.server");
     const roles = await getRoles(context.userId);
-    return { isAdmin: roles.isAdmin, isMaster: roles.isMaster, isArtist: roles.isArtist };
+    return { isAdmin: roles.isAdmin, isMaster: roles.isMaster, isArtist: false, isProducer: roles.isProducer, isPoint: roles.isPoint };
   });
 
 /** Artists only — administrators are never listed here. */
@@ -63,19 +63,21 @@ export const listArtists = createServerFn({ method: "GET" })
 export const listAgendaOwners = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    await assertAdmin(context.supabase, context.userId);
+    const { assertManager } = await import("@/server/adminGuard.server");
+    await assertManager(context.userId);
     const { artistUserIds, sharedAgendaOwnersFor } = await import("@/server/roles.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const roles = await (await import("@/server/roles.server")).getRoles(context.userId);
     let managedQuery = context.supabase.from("managed_artists").select("id, artist_name, city, genre, legacy_auth_user_id");
-    if (!roles.isMaster) managedQuery = managedQuery.eq("owner_admin_id", context.userId);
+    if (roles.isProducer) managedQuery = managedQuery.eq("producer_id", context.userId);
+    else if (!roles.isMaster && !roles.isPoint) managedQuery = managedQuery.eq("owner_admin_id", context.userId);
     const { data: managed, error: managedError } = await managedQuery;
     if (managedError) throw managedError;
 
     const artists = await artistUserIds(context.userId);
     const shared = await sharedAgendaOwnersFor(context.userId);
-    const ids = Array.from(new Set([context.userId, ...artists, ...shared]));
+    // O Admin Produtor só trabalha com os artistas ligados a ele (sem agenda própria).
+    const ids = roles.isProducer || roles.isPoint ? [] : Array.from(new Set([context.userId, ...artists, ...shared]));
 
     const { data, error } = await supabaseAdmin
       .from("profiles")
@@ -117,8 +119,8 @@ export const listArtistsAgenda = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => QuerySchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    await assertAdmin(context.supabase, context.userId);
+    const { assertManager } = await import("@/server/adminGuard.server");
+    await assertManager(context.userId);
     if (data.artistIds.length === 0) return { events: [] as AdminEvent[] };
 
     const { allowedAgendaOwnerIds } = await import("@/server/roles.server");
@@ -126,7 +128,8 @@ export const listArtistsAgenda = createServerFn({ method: "POST" })
     const roles = await (await import("@/server/roles.server")).getRoles(context.userId);
     let managedQuery = context.supabase.from("managed_artists")
       .select("id, artist_name, legacy_auth_user_id").in("id", data.artistIds);
-    if (!roles.isMaster) managedQuery = managedQuery.eq("owner_admin_id", context.userId);
+    if (roles.isProducer) managedQuery = managedQuery.eq("producer_id", context.userId);
+    else if (!roles.isMaster && !roles.isPoint) managedQuery = managedQuery.eq("owner_admin_id", context.userId);
     const { data: managed, error: managedError } = await managedQuery;
     if (managedError) throw managedError;
     const managedIds = (managed ?? []).map((a) => a.id);

@@ -51,6 +51,7 @@ const eventFields = z.object({
 export type ManagedArtist = {
   id: string;
   owner_admin_id: string;
+  producer_id: string | null;
   artist_name: string;
   slug: string;
   bio: string | null;
@@ -121,13 +122,14 @@ async function addSignedUrls<T extends object>(
 export const listManagedArtists = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    const roles = await assertAdmin(context.supabase, context.userId);
+    const { assertManager } = await import("@/server/adminGuard.server");
+    const roles = await assertManager(context.userId);
     let query = context.supabase
       .from("managed_artists")
       .select("*")
       .order("artist_name", { ascending: true });
-    if (!roles.isMaster) query = query.eq("owner_admin_id", context.userId);
+    if (roles.isProducer) query = query.eq("producer_id", context.userId);
+    else if (!roles.isMaster && !roles.isPoint) query = query.eq("owner_admin_id", context.userId);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
     return { artists: await addSignedUrls((data ?? []) as ManagedArtist[], [["avatar_path", "avatar_url"], ["cover_path", "cover_url"]]) };
@@ -181,11 +183,8 @@ export const listManagedEvents = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ artistId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    await assertAdmin(context.supabase, context.userId);
-    const { data: artist } = await context.supabase.from("managed_artists").select("owner_admin_id").eq("id", data.artistId).maybeSingle();
-    const roles = await (await import("@/server/roles.server")).getRoles(context.userId);
-    if (!artist || (!roles.isMaster && artist.owner_admin_id !== context.userId)) throw new Error("Artista não encontrado ou sem permissão.");
+    const { assertArtistAccess } = await import("@/server/adminGuard.server");
+    await assertArtistAccess(context.userId, data.artistId, "read");
     const { data: events, error } = await context.supabase
       .from("managed_artist_events").select("*").eq("artist_id", data.artistId).order("starts_at");
     if (error) throw new Error(error.message);
@@ -196,15 +195,12 @@ export const saveManagedEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ id: z.string().uuid().optional(), artist_id: z.string().uuid() }).merge(eventFields).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    const roles = await assertAdmin(context.supabase, context.userId);
+    const { assertArtistAccess } = await import("@/server/adminGuard.server");
     const { id, ...fields } = data;
-    const { data: artist } = await context.supabase.from("managed_artists").select("owner_admin_id").eq("id", data.artist_id).maybeSingle();
-    if (!artist || (!roles.isMaster && artist.owner_admin_id !== context.userId)) throw new Error("Artista não encontrado ou sem permissão.");
+    const { artist } = await assertArtistAccess(context.userId, data.artist_id, "agenda");
     if (id) {
-      let query = context.supabase.from("managed_artist_events").update(fields).eq("id", id).eq("artist_id", data.artist_id);
-      if (!roles.isMaster) query = query.eq("owner_admin_id", context.userId);
-      const { data: updated, error } = await query.select("id").maybeSingle();
+      const { data: updated, error } = await context.supabase.from("managed_artist_events")
+        .update(fields).eq("id", id).eq("artist_id", data.artist_id).select("id").maybeSingle();
       if (error) throw new Error(error.code === "23505" ? "Este slug de evento já está em uso." : error.message);
       if (!updated) throw new Error("Evento não encontrado ou sem permissão.");
       return { id };
@@ -255,11 +251,13 @@ export const deleteManagedEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    const roles = await assertAdmin(context.supabase, context.userId);
-    let query = context.supabase.from("managed_artist_events").delete().eq("id", data.id);
-    if (!roles.isMaster) query = query.eq("owner_admin_id", context.userId);
-    const { data: deleted, error } = await query.select("id").maybeSingle();
+    const { assertManager, assertArtistAccess } = await import("@/server/adminGuard.server");
+    await assertManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("managed_artist_events").select("artist_id").eq("id", data.id).maybeSingle();
+    if (!row) throw new Error("Evento não encontrado ou sem permissão.");
+    await assertArtistAccess(context.userId, row.artist_id, "agenda");
+    const { data: deleted, error } = await context.supabase.from("managed_artist_events").delete().eq("id", data.id).select("id").maybeSingle();
     if (error) throw new Error(error.message);
     if (!deleted) throw new Error("Evento não encontrado ou sem permissão.");
     return { ok: true };
@@ -269,11 +267,8 @@ export const listManagedMedia = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ artistId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    await assertAdmin(context.supabase, context.userId);
-    const { data: artist } = await context.supabase.from("managed_artists").select("owner_admin_id").eq("id", data.artistId).maybeSingle();
-    const roles = await (await import("@/server/roles.server")).getRoles(context.userId);
-    if (!artist || (!roles.isMaster && artist.owner_admin_id !== context.userId)) throw new Error("Artista não encontrado ou sem permissão.");
+    const { assertArtistAccess } = await import("@/server/adminGuard.server");
+    await assertArtistAccess(context.userId, data.artistId, "read");
     const { data: media, error } = await context.supabase.from("managed_artist_media")
       .select("*").eq("artist_id", data.artistId).order("position");
     if (error) throw new Error(error.message);
@@ -286,10 +281,8 @@ export const addManagedMediaLink = createServerFn({ method: "POST" })
     artist_id: z.string().uuid(), kind: z.enum(["image", "video"]), external_url: z.string().trim().url().max(500), caption: nullableText(200),
   }).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    const roles = await assertAdmin(context.supabase, context.userId);
-    const { data: artist } = await context.supabase.from("managed_artists").select("owner_admin_id").eq("id", data.artist_id).maybeSingle();
-    if (!artist || (!roles.isMaster && artist.owner_admin_id !== context.userId)) throw new Error("Artista não encontrado ou sem permissão.");
+    const { assertArtistAccess } = await import("@/server/adminGuard.server");
+    const { artist } = await assertArtistAccess(context.userId, data.artist_id, "agenda");
     const { error } = await context.supabase.from("managed_artist_media").insert({ ...data, owner_admin_id: artist.owner_admin_id });
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -299,11 +292,13 @@ export const deleteManagedMedia = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    const roles = await assertAdmin(context.supabase, context.userId);
-    let query = context.supabase.from("managed_artist_media").delete().eq("id", data.id);
-    if (!roles.isMaster) query = query.eq("owner_admin_id", context.userId);
-    const { data: deleted, error } = await query.select("id").maybeSingle();
+    const { assertManager, assertArtistAccess } = await import("@/server/adminGuard.server");
+    await assertManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("managed_artist_media").select("artist_id").eq("id", data.id).maybeSingle();
+    if (!row) throw new Error("Mídia não encontrada ou sem permissão.");
+    await assertArtistAccess(context.userId, row.artist_id, "agenda");
+    const { data: deleted, error } = await context.supabase.from("managed_artist_media").delete().eq("id", data.id).select("id").maybeSingle();
     if (error) throw new Error(error.message);
     if (!deleted) throw new Error("Mídia não encontrada ou sem permissão.");
     return { ok: true };
@@ -315,11 +310,8 @@ export const prepareManagedUpload = createServerFn({ method: "POST" })
     artistId: z.string().uuid(), purpose: z.enum(["avatar", "cover", "banner", "gallery"]), extension: z.enum(["jpg", "jpeg", "png", "webp"]),
   }).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    await assertAdmin(context.supabase, context.userId);
-    const { data: artist } = await context.supabase.from("managed_artists").select("owner_admin_id").eq("id", data.artistId).maybeSingle();
-    const roles = await (await import("@/server/roles.server")).getRoles(context.userId);
-    if (!artist || (!roles.isMaster && artist.owner_admin_id !== context.userId)) throw new Error("Artista não encontrado ou sem permissão.");
+    const { assertArtistAccess } = await import("@/server/adminGuard.server");
+    const { artist } = await assertArtistAccess(context.userId, data.artistId, data.purpose === "avatar" || data.purpose === "cover" ? "profile" : "agenda");
     const path = `managed/${artist.owner_admin_id}/${data.artistId}/${data.purpose}-${crypto.randomUUID()}.${data.extension}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: signed, error } = await supabaseAdmin.storage.from("avatars").createSignedUploadUrl(path);
@@ -333,11 +325,8 @@ export const confirmManagedUpload = createServerFn({ method: "POST" })
     artistId: z.string().uuid(), purpose: z.enum(["avatar", "cover", "banner", "gallery"]), path: z.string().min(1).max(500), eventId: z.string().uuid().optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    await assertAdmin(context.supabase, context.userId);
-    const { data: artist } = await context.supabase.from("managed_artists").select("owner_admin_id").eq("id", data.artistId).maybeSingle();
-    const roles = await (await import("@/server/roles.server")).getRoles(context.userId);
-    if (!artist || (!roles.isMaster && artist.owner_admin_id !== context.userId)) throw new Error("Artista não encontrado ou sem permissão.");
+    const { assertArtistAccess } = await import("@/server/adminGuard.server");
+    const { artist } = await assertArtistAccess(context.userId, data.artistId, data.purpose === "avatar" || data.purpose === "cover" ? "profile" : "agenda");
     if (!data.path.startsWith(`managed/${artist.owner_admin_id}/${data.artistId}/${data.purpose}-`)) throw new Error("Arquivo inválido.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: files, error: fileError } = await supabaseAdmin.storage.from("avatars").list(`managed/${artist.owner_admin_id}/${data.artistId}`, { search: data.path.split("/").at(-1) });
@@ -352,12 +341,30 @@ export const confirmManagedUpload = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       if (!updated) throw new Error("Evento não encontrado ou sem permissão.");
     } else if (data.purpose === "gallery") {
-      const { data: artist } = await context.supabase.from("managed_artists").select("owner_admin_id").eq("id", data.artistId).maybeSingle();
-      if (!artist) throw new Error("Artista não encontrado ou sem permissão.");
       const { error } = await context.supabase.from("managed_artist_media").insert({ artist_id: data.artistId, owner_admin_id: artist.owner_admin_id, kind: "image", storage_path: data.path });
       if (error) throw new Error(error.message);
     } else {
       throw new Error("Destino de upload inválido.");
     }
+    return { ok: true };
+  });
+
+/** Master liga (ou desliga, com null) um Admin Produtor a um artista. */
+export const setArtistProducer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ artistId: z.string().uuid(), producerId: z.string().uuid().nullable() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { assertMaster } = await import("@/server/adminGuard.server");
+    await assertMaster(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.producerId) {
+      const { data: role } = await supabaseAdmin.from("user_roles").select("user_id")
+        .eq("user_id", data.producerId).eq("role", "admin_producer").maybeSingle();
+      if (!role) throw new Error("Produtor não encontrado.");
+    }
+    const { data: updated, error } = await supabaseAdmin.from("managed_artists")
+      .update({ producer_id: data.producerId }).eq("id", data.artistId).select("id").maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!updated) throw new Error("Artista não encontrado.");
     return { ok: true };
   });

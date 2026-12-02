@@ -113,22 +113,27 @@ export const updateArtistAsAdmin = createServerFn({ method: "POST" })
 export const getAdminStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { assertAdmin } = await import("@/server/adminGuard.server");
-    const roles = await assertAdmin(context.supabase, context.userId);
-    const { artistUserIds, mediumAdminIds } = await import("@/server/roles.server");
+    const { assertManager } = await import("@/server/adminGuard.server");
+    const roles = await assertManager(context.userId);
+    const { artistUserIds } = await import("@/server/roles.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Artists = managed artists (cadastrados no app) + legacy artist accounts not
     // linked to a managed artist. Administrators (Master included) counted apart.
     const artists = await artistUserIds(context.userId);
     let managedQuery = context.supabase.from("managed_artists").select("id, legacy_auth_user_id");
-    if (!roles.isMaster) managedQuery = managedQuery.eq("owner_admin_id", context.userId);
+    if (roles.isProducer) managedQuery = managedQuery.eq("producer_id", context.userId);
+    else if (!roles.isMaster && !roles.isPoint) managedQuery = managedQuery.eq("owner_admin_id", context.userId);
     const { data: managed, error: managedError } = await managedQuery;
     if (managedError) throw managedError;
     const linked = new Set((managed ?? []).map((a) => a.legacy_auth_user_id).filter(Boolean) as string[]);
     const unlinkedLegacy = [...artists].filter((id) => !linked.has(id)).length;
-    const { masterAdminIds } = await import("@/server/roles.server");
-    const totalAdmins = roles.isMaster ? (await mediumAdminIds()).size + (await masterAdminIds()).size : 0;
+    let totalAdmins = 0;
+    if (roles.isMaster) {
+      const { data: adminRoles } = await supabaseAdmin.from("user_roles").select("user_id")
+        .in("role", ["admin", "admin_master", "admin_producer", "admin_point"]);
+      totalAdmins = new Set((adminRoles ?? []).map((r) => r.user_id)).size;
+    }
 
     const { data: conns } = await supabaseAdmin
       .from("app_user_connections")

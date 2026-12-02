@@ -3,6 +3,9 @@
  *  - artist       : owns a public page + own agenda
  *  - admin        : "administrador médio", owns its own agenda + sees artists
  *  - admin_master : global administrative view, still NOT allowed into other admins' agendas
+ *  - admin_point : "Administrador Point" — read-only view of every artist and agenda.
+ *  - admin_producer : "Admin Produtor" — only the shows and gallery of the artists
+ *                   the Master links to them (managed_artists.producer_id). Not an admin.
  *
  * An administrator is NEVER counted or listed as an artist.
  */
@@ -12,6 +15,8 @@ export type RoleInfo = {
   isMaster: boolean;
   isMediumAdmin: boolean;
   isArtist: boolean;
+  isProducer: boolean; // admin_producer (never isAdmin)
+  isPoint: boolean; // admin_point: read-only, never isAdmin
 };
 
 async function admin() {
@@ -44,10 +49,10 @@ async function loadRoles(userId: string): Promise<RoleInfo> {
   const { data } = await db.from("user_roles").select("role").eq("user_id", userId);
   const roles = new Set((data ?? []).map((r: any) => String(r.role)));
   // An existing session must not retain administrative access after a Master blocks the account.
-  if (roles.has("admin") || roles.has("admin_master")) {
+  if (roles.has("admin") || roles.has("admin_master") || roles.has("admin_producer") || roles.has("admin_point")) {
     const { data: account, error } = await db.auth.admin.getUserById(userId);
     if (error || !account.user || (account.user.banned_until && new Date(account.user.banned_until).getTime() > Date.now())) {
-      return { isAdmin: false, isMaster: false, isMediumAdmin: false, isArtist: false };
+      return { isAdmin: false, isMaster: false, isMediumAdmin: false, isArtist: false, isProducer: false, isPoint: false };
     }
   }
   const isMaster = roles.has("admin_master");
@@ -56,7 +61,9 @@ async function loadRoles(userId: string): Promise<RoleInfo> {
     isAdmin: isMaster || roles.has("admin"),
     isMaster,
     isMediumAdmin,
-    isArtist: roles.has("artist") && !isMaster && !roles.has("admin"),
+    isArtist: roles.has("artist") && !isMaster && !roles.has("admin") && !roles.has("admin_producer") && !roles.has("admin_point"),
+    isProducer: roles.has("admin_producer") && !isMaster && !roles.has("admin"),
+    isPoint: roles.has("admin_point") && !isMaster && !roles.has("admin") && !roles.has("admin_producer"),
   };
 }
 
@@ -81,6 +88,12 @@ export async function mediumAdminIds(): Promise<Set<string>> {
   return admins;
 }
 
+export async function producerIds(): Promise<Set<string>> {
+  const db = await admin();
+  const { data } = await db.from("user_roles").select("user_id").eq("role", "admin_producer");
+  return new Set((data ?? []).map((r: any) => r.user_id as string));
+}
+
 export async function masterAdminIds(): Promise<Set<string>> {
   const db = await admin();
   const { data } = await db.from("user_roles").select("user_id").eq("role", "admin_master");
@@ -95,6 +108,7 @@ export async function artistUserIds(viewerId: string): Promise<Set<string>> {
   const { data } = await db.from("user_roles").select("user_id").eq("role", "artist");
   const artists = new Set((data ?? []).map((r: any) => r.user_id as string));
   for (const a of await adminUserIds()) artists.delete(a);
+  for (const p of await producerIds()) artists.delete(p);
   const { data: managed, error } = await db.from("managed_artists")
     .select("legacy_auth_user_id, owner_admin_id").not("legacy_auth_user_id", "is", null);
   if (error) throw error;

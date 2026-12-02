@@ -267,6 +267,7 @@ export type Database = {
           legacy_auth_user_id: string | null
           other_links: Json
           owner_admin_id: string
+          producer_id: string | null
           phone: string | null
           show_booking_contact: boolean
           slug: string
@@ -295,6 +296,7 @@ export type Database = {
           legacy_auth_user_id?: string | null
           other_links?: Json
           owner_admin_id: string
+          producer_id?: string | null
           phone?: string | null
           show_booking_contact?: boolean
           slug: string
@@ -323,6 +325,7 @@ export type Database = {
           legacy_auth_user_id?: string | null
           other_links?: Json
           owner_admin_id?: string
+          producer_id?: string | null
           phone?: string | null
           show_booking_contact?: boolean
           slug?: string
@@ -443,7 +446,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      app_role: "admin" | "artist" | "admin_master"
+      app_role: "admin" | "artist" | "admin_master" | "admin_producer" | "admin_point"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -571,7 +574,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "artist", "admin_master"],
+      app_role: ["admin", "artist", "admin_master", "admin_producer", "admin_point"],
     },
   },
 } as const

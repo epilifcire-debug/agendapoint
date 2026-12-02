@@ -4,13 +4,18 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const accountId = z.object({ id: z.string().uuid() });
 
+/** producer = Administrador Produtor; point = Administrador Point (só vê); admin = legado. */
+export type AccountKind = "admin" | "producer" | "point";
+const ROLE_OF: Record<Exclude<AccountKind, "admin">, "admin_producer" | "admin_point"> = { producer: "admin_producer", point: "admin_point" };
+
 async function requireMediumAdmin(id: string, callerId: string) {
   if (id === callerId) throw new Error("Você não pode alterar sua própria conta.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: roles, error } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", id);
   if (error) throw error;
-  if (!roles?.some((row) => row.role === "admin") || roles.some((row) => row.role === "admin_master")) {
-    throw new Error("Administrador não encontrado.");
+  // Administrador ou Admin Produtor; o Master nunca é alterado por aqui.
+  if (!roles?.some((row) => row.role === "admin" || row.role === "admin_producer" || row.role === "admin_point") || roles.some((row) => row.role === "admin_master")) {
+    throw new Error("Conta não encontrada.");
   }
   return supabaseAdmin;
 }
@@ -21,17 +26,21 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
     const { assertMaster } = await import("@/server/adminGuard.server");
     await assertMaster(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: roles, error } = await supabaseAdmin.from("user_roles").select("user_id, role").in("role", ["admin", "admin_master"]);
+    const { data: roles, error } = await supabaseAdmin.from("user_roles").select("user_id, role").in("role", ["admin", "admin_master", "admin_producer", "admin_point"]);
     if (error) throw error;
     const masters = new Set((roles ?? []).filter((row) => row.role === "admin_master").map((row) => row.user_id));
-    const ids = new Set((roles ?? []).filter((row) => row.role === "admin" && !masters.has(row.user_id)).map((row) => row.user_id));
-    const accounts: { id: string; email: string; active: boolean; createdAt: string }[] = [];
+    const admins = new Set((roles ?? []).filter((row) => row.role === "admin" && !masters.has(row.user_id)).map((row) => row.user_id));
+    const producers = new Set((roles ?? []).filter((row) => row.role === "admin_producer" && !masters.has(row.user_id) && !admins.has(row.user_id)).map((row) => row.user_id));
+    const points = new Set((roles ?? []).filter((row) => row.role === "admin_point" && !masters.has(row.user_id)).map((row) => row.user_id));
+    const kindOf = (id: string): AccountKind | null => (admins.has(id) ? "admin" : producers.has(id) ? "producer" : points.has(id) ? "point" : null);
+    const accounts: { id: string; email: string; active: boolean; createdAt: string; kind: AccountKind }[] = [];
     for (let page = 1; ; page++) {
       const { data, error: usersError } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 100 });
       if (usersError) throw usersError;
       for (const user of data.users) {
-        if (ids.has(user.id)) accounts.push({
-          id: user.id, email: user.email ?? "Sem e-mail", createdAt: user.created_at,
+        const kind = kindOf(user.id);
+        if (kind) accounts.push({
+          id: user.id, email: user.email ?? "Sem e-mail", createdAt: user.created_at, kind,
           active: !user.banned_until || new Date(user.banned_until).getTime() <= Date.now(),
         });
       }
@@ -42,7 +51,10 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
 
 export const inviteAdminAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => z.object({ email: z.string().trim().email().transform((email) => email.toLowerCase()) }).parse(input))
+  .validator((input: unknown) => z.object({
+    email: z.string().trim().email().transform((email) => email.toLowerCase()),
+    kind: z.enum(["producer", "point"]),
+  }).parse(input))
   .handler(async ({ context, data }) => {
     const { assertMaster } = await import("@/server/adminGuard.server");
     await assertMaster(context.userId);
@@ -51,7 +63,7 @@ export const inviteAdminAccount = createServerFn({ method: "POST" })
       redirectTo: `${(process.env.APP_URL || "https://agenda.efcsys.com").replace(/\/+$/, "")}/definir-senha`,
     });
     if (error) throw error;
-    const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: invited.user.id, role: "admin" });
+    const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: invited.user.id, role: ROLE_OF[data.kind] });
     if (roleError) {
       // Never delete a pre-existing account on a failed role assignment.
       throw new Error("Convite enviado, mas não foi possível conceder acesso administrativo. Contate o suporte antes de reenviar.");

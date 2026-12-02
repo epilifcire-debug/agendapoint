@@ -77,14 +77,6 @@ function SettingsPage() {
     onError: (e: Error) => toast.error(`Não foi possível revogar a conexão: ${e.message}`),
   });
 
-  const socials = [
-    { key: "instagram", label: "Instagram", icon: Instagram, value: profile.data?.instagram },
-    { key: "tiktok", label: "TikTok", icon: Music2, value: (profile.data as any)?.tiktok },
-    { key: "twitter", label: "Twitter / X", icon: Music2, value: (profile.data as any)?.twitter },
-    { key: "youtube", label: "YouTube", icon: Youtube, value: profile.data?.youtube },
-    { key: "spotify", label: "Spotify", icon: Music2, value: profile.data?.spotify },
-    { key: "soundcloud", label: "SoundCloud", icon: Music2, value: (profile.data as any)?.soundcloud },
-  ];
 
   return (
     <div>
@@ -136,24 +128,6 @@ function SettingsPage() {
           </div>
           <InstallAppButton label="Instalar app" />
         </div>
-
-        {!isAdmin && (
-          <div className="px-5 py-5">
-            <h2 className="font-medium">Contas sociais</h2>
-            <p className="text-sm text-ink-soft">Links da sua página pública. Para mudar, edite o Perfil.</p>
-            <ul className="mt-3 divide-y divide-line">
-              {socials.map((s) => (
-                <li key={s.key} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium">{s.label}</div>
-                    <div className="max-w-xs truncate text-sm text-ink-soft">{s.value || "Não preenchido"}</div>
-                  </div>
-                  <StatusPill ok={!!s.value} okText="Ativo" offText="Vazio" />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
 
         <div className="flex items-center justify-between gap-3 px-5 py-4">
           <div>

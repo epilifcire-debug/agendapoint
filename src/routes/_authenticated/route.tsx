@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, Link, useRouter, useLocation } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, LayoutDashboard, LogOut, SlidersHorizontal, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, LayoutDashboard, LogOut, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { amIAdmin } from "@/lib/admin.functions";
 import { BrandMark, EfcsysSignature, ThemeToggle } from "@/components/brand";
@@ -18,13 +18,12 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
-type NavItem = { to: string; label: string; short: string; icon: LucideIcon; adminOnly?: boolean; artistOnly?: boolean };
+type NavItem = { to: string; label: string; short: string; icon: LucideIcon; managerOnly?: boolean };
 
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Painel", short: "Painel", icon: LayoutDashboard },
-  { to: "/artistas", label: "Artistas", short: "Artistas", icon: Users, adminOnly: true },
-  { to: "/agenda", label: "Agenda", short: "Agenda", icon: CalendarDays, adminOnly: true },
-  { to: "/profile", label: "Perfil", short: "Perfil", icon: UserCircle, artistOnly: true },
+  { to: "/artistas", label: "Artistas", short: "Artistas", icon: Users, managerOnly: true },
+  { to: "/agenda", label: "Agenda", short: "Agenda", icon: CalendarDays, managerOnly: true },
   { to: "/settings", label: "Configurações", short: "Ajustes", icon: SlidersHorizontal },
 ];
 
@@ -35,9 +34,10 @@ function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
   const adminFn = useServerFn(amIAdmin);
   const admin = useQuery({ queryKey: ["am-i-admin"], queryFn: () => adminFn() });
-  const isAdmin = admin.data?.isAdmin === true;
-  const items = NAV.filter((item) => (item.adminOnly ? isAdmin : item.artistOnly ? !isAdmin && !admin.isLoading : true));
-  const role = admin.data?.isMaster ? "Administrador Master" : isAdmin ? "Administrador" : "Artista";
+  const d = admin.data;
+  const isManager = !!d && (d.isAdmin || d.isProducer || d.isPoint);
+  const items = NAV.filter((item) => (item.managerOnly ? isManager || admin.isLoading : true));
+  const role = !d ? "" : d.isMaster ? "Administrador Master" : d.isProducer ? "Administrador Produtor" : d.isPoint ? "Administrador Point" : d.isAdmin ? "Administrador" : "Sem acesso";
   const name = (user.user_metadata?.full_name as string | undefined) || user.email || "Conta";
 
   async function handleSignOut() {

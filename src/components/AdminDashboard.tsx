@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { getAdminStats } from "@/lib/adminArtists.functions";
-import { listAgendaOwners, listArtistsAgenda } from "@/lib/admin.functions";
+import { amIAdmin, listAgendaOwners, listArtistsAgenda } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Ingresso, IngressoSkeleton, PageHeader, SummaryRows, accentFor } from "@/components/brand";
 import { EventDrawer, eventStatusKind } from "@/components/EventDrawer";
@@ -21,6 +21,10 @@ export function AdminDashboard() {
   const [drawer, setDrawer] = useState(false);
 
   const stats = useQuery({ queryKey: ["admin-stats"], queryFn: () => statsFn() });
+  const adminFn = useServerFn(amIAdmin);
+  const me = useQuery({ queryKey: ["am-i-admin"], queryFn: () => adminFn() });
+  // Point só acompanha; Master e Produtor adicionam shows.
+  const canAdd = !!me.data && (me.data.isAdmin || me.data.isProducer);
   const artists = useQuery({ queryKey: ["agenda-owners"], queryFn: () => ownersFn() });
 
   const ids = (artists.data?.owners ?? []).map((a) => a.id);
@@ -49,7 +53,7 @@ export function AdminDashboard() {
       <PageHeader
         title="Painel"
         description={cap(today())}
-        actions={<Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button>}
+        actions={canAdd ? <Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button> : undefined}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -58,7 +62,7 @@ export function AdminDashboard() {
           {loading ? (
             <IngressoSkeleton />
           ) : upcoming.length === 0 ? (
-            <EmptyState title="Nenhum show marcado" actions={<Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button>}>
+            <EmptyState title="Nenhum show marcado" actions={canAdd ? <Button onClick={() => setDrawer(true)}><Plus /> Adicionar show</Button> : undefined}>
               Os shows que você adicionar aparecem aqui e na página pública de cada artista.
             </EmptyState>
           ) : (
