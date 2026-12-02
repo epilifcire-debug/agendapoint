@@ -33,14 +33,14 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
     const producers = new Set((roles ?? []).filter((row) => row.role === "admin_producer" && !masters.has(row.user_id) && !admins.has(row.user_id)).map((row) => row.user_id));
     const points = new Set((roles ?? []).filter((row) => row.role === "admin_point" && !masters.has(row.user_id)).map((row) => row.user_id));
     const kindOf = (id: string): AccountKind | null => (admins.has(id) ? "admin" : producers.has(id) ? "producer" : points.has(id) ? "point" : null);
-    const accounts: { id: string; email: string; active: boolean; createdAt: string; kind: AccountKind }[] = [];
+    const accounts: { id: string; email: string; name: string; active: boolean; createdAt: string; kind: AccountKind }[] = [];
     for (let page = 1; ; page++) {
       const { data, error: usersError } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 100 });
       if (usersError) throw usersError;
       for (const user of data.users) {
         const kind = kindOf(user.id);
         if (kind) accounts.push({
-          id: user.id, email: user.email ?? "Sem e-mail", createdAt: user.created_at, kind,
+          id: user.id, email: user.email ?? "Sem e-mail", name: String(user.user_metadata?.full_name ?? ""), createdAt: user.created_at, kind,
           active: !user.banned_until || new Date(user.banned_until).getTime() <= Date.now(),
         });
       }
@@ -49,25 +49,50 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
     return accounts.sort((a, b) => a.email.localeCompare(b.email));
   });
 
-export const inviteAdminAccount = createServerFn({ method: "POST" })
+/** O Master cria a conta já com senha: sem convite por e-mail nem confirmação. */
+export const createAdminAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({
-    email: z.string().trim().email().transform((email) => email.toLowerCase()),
+    name: z.string().trim().min(2, "Informe o nome.").max(100),
+    email: z.string().trim().email("Use um e-mail como nome@exemplo.com.").transform((email) => email.toLowerCase()),
+    password: z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").max(72),
     kind: z.enum(["producer", "point"]),
   }).parse(input))
   .handler(async ({ context, data }) => {
     const { assertMaster } = await import("@/server/adminGuard.server");
     await assertMaster(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: invited, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
-      redirectTo: `${(process.env.APP_URL || "https://agenda.efcsys.com").replace(/\/+$/, "")}/definir-senha`,
+    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { full_name: data.name },
     });
-    if (error) throw error;
-    const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: invited.user.id, role: ROLE_OF[data.kind] });
-    if (roleError) {
-      // Never delete a pre-existing account on a failed role assignment.
-      throw new Error("Convite enviado, mas não foi possível conceder acesso administrativo. Contate o suporte antes de reenviar.");
+    if (error) {
+      if (/already|registered|exists/i.test(error.message)) throw new Error("Já existe uma conta com este e-mail.");
+      throw new Error(error.message);
     }
+    const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: created.user.id, role: ROLE_OF[data.kind] });
+    if (roleError) {
+      // A conta acabou de nascer aqui: apagar é seguro e evita uma conta sem papel.
+      await supabaseAdmin.auth.admin.deleteUser(created.user.id).catch(() => undefined);
+      throw new Error("Não foi possível criar a conta. Tente de novo.");
+    }
+    return { ok: true };
+  });
+
+/** O Master define uma nova senha para um Produtor ou Point. */
+export const setAdminAccountPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => accountId.extend({
+    password: z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").max(72),
+  }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { assertMaster } = await import("@/server/adminGuard.server");
+    await assertMaster(context.userId);
+    const db = await requireMediumAdmin(data.id, context.userId);
+    const { error } = await db.auth.admin.updateUserById(data.id, { password: data.password });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 

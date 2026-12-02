@@ -280,7 +280,7 @@ function ProducerField({ artist, onSaved }: { artist: ManagedArtist; onSaved: ()
         }}
       >
         <option value="">Nenhum (só o Master cuida)</option>
-        {producers.map((p) => <option key={p.id} value={p.id}>{p.email}{p.active ? "" : " (bloqueado)"}</option>)}
+        {producers.map((p) => <option key={p.id} value={p.id}>{p.name ? `${p.name} (${p.email})` : p.email}{p.active ? "" : " (bloqueado)"}</option>)}
       </select>
       <span className="text-sm font-normal text-ink-soft">
         {producers.length ? "O produtor cuida dos shows e da galeria deste artista." : "Crie um Administrador Produtor em Configurações para ligar aqui."}
