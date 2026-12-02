@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { BrandMark, EfcsysSignature, logoUrl } from "@/components/brand";
 import { GOOGLE_ENABLED } from "@/lib/features";
 import { supabase } from "@/integrations/supabase/client";
+import { loginEmail } from "@/lib/login";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -30,7 +31,7 @@ function LoginPage() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ login: "", password: "" });
 
   // If already signed in, jump to dashboard.
   useEffect(() => {
@@ -44,10 +45,10 @@ function LoginPage() {
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: form.email,
+        email: loginEmail(form.login),
         password: form.password,
       });
-      if (error) throw error;
+      if (error) throw new Error(/invalid login credentials/i.test(error.message) ? "Usuário ou senha incorretos. Confira e tente de novo." : error.message);
       navigate({ to: "/dashboard", replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao autenticar");
@@ -99,8 +100,8 @@ function LoginPage() {
             <p className="text-center text-xs text-ink-soft">ou com e-mail</p>
           </>}
           <form className="grid gap-4" onSubmit={handleEmailSubmit}>
-            <Field label="E-mail">
-              <input type="email" inputMode="email" autoComplete="email" required value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="nome@empresa.com" className="h-11 w-full rounded-md border border-line bg-sheet px-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20" />
+            <Field label="Usuário ou e-mail">
+              <input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" required value={form.login} onChange={(e) => setForm((f) => ({ ...f, login: e.target.value }))} className="h-11 w-full rounded-md border border-line bg-sheet px-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20" />
             </Field>
             <Field label="Senha">
               <div className="relative">

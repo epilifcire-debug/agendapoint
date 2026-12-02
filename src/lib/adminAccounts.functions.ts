@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { USERNAME_RE, loginEmail, normalizeUsername, usernameFromEmail } from "@/lib/login";
 
 const accountId = z.object({ id: z.string().uuid() });
 
@@ -33,28 +34,29 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
     const producers = new Set((roles ?? []).filter((row) => row.role === "admin_producer" && !masters.has(row.user_id) && !admins.has(row.user_id)).map((row) => row.user_id));
     const points = new Set((roles ?? []).filter((row) => row.role === "admin_point" && !masters.has(row.user_id)).map((row) => row.user_id));
     const kindOf = (id: string): AccountKind | null => (admins.has(id) ? "admin" : producers.has(id) ? "producer" : points.has(id) ? "point" : null);
-    const accounts: { id: string; email: string; name: string; active: boolean; createdAt: string; kind: AccountKind }[] = [];
+    const accounts: { id: string; email: string; username: string | null; name: string; active: boolean; createdAt: string; kind: AccountKind }[] = [];
     for (let page = 1; ; page++) {
       const { data, error: usersError } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 100 });
       if (usersError) throw usersError;
       for (const user of data.users) {
         const kind = kindOf(user.id);
         if (kind) accounts.push({
-          id: user.id, email: user.email ?? "Sem e-mail", name: String(user.user_metadata?.full_name ?? ""), createdAt: user.created_at, kind,
+          id: user.id, username: usernameFromEmail(user.email), email: String(user.user_metadata?.contact_email ?? (usernameFromEmail(user.email) ? "" : user.email ?? "")), name: String(user.user_metadata?.full_name ?? ""), createdAt: user.created_at, kind,
           active: !user.banned_until || new Date(user.banned_until).getTime() <= Date.now(),
         });
       }
       if (data.users.length < 100) break;
     }
-    return accounts.sort((a, b) => a.email.localeCompare(b.email));
+    return accounts.sort((a, b) => (a.name || a.username || a.email).localeCompare(b.name || b.username || b.email));
   });
 
 /** O Master cria a conta já com senha: sem convite por e-mail nem confirmação. */
 export const createAdminAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({
-    name: z.string().trim().min(2, "Informe o nome.").max(100),
-    email: z.string().trim().email("Use um e-mail como nome@exemplo.com.").transform((email) => email.toLowerCase()),
+    name: z.string().trim().min(2).max(100),
+    username: z.string().transform(normalizeUsername).refine((v) => USERNAME_RE.test(v), "Usuário: 3 a 30 letras minúsculas, números, ponto, hífen ou sublinhado."),
+    email: z.string().trim().toLowerCase().max(200).optional().refine((v) => !v || z.string().email().safeParse(v).success, "E-mail inválido."),
     password: z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").max(72),
     kind: z.enum(["producer", "point"]),
   }).parse(input))
@@ -62,14 +64,15 @@ export const createAdminAccount = createServerFn({ method: "POST" })
     const { assertMaster } = await import("@/server/adminGuard.server");
     await assertMaster(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // O login é o usuário; o e-mail (opcional) fica só como contato.
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-      email: data.email,
+      email: loginEmail(data.username),
       password: data.password,
       email_confirm: true,
-      user_metadata: { full_name: data.name },
+      user_metadata: { full_name: data.name, username: data.username, contact_email: data.email || null },
     });
     if (error) {
-      if (/already|registered|exists/i.test(error.message)) throw new Error("Já existe uma conta com este e-mail.");
+      if (/already|registered|exists/i.test(error.message)) throw new Error(`O usuário "${data.username}" já existe. Escolha outro.`);
       throw new Error(error.message);
     }
     const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: created.user.id, role: ROLE_OF[data.kind] });

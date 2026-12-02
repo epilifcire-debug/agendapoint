@@ -15,9 +15,10 @@ import {
 } from "@/lib/adminAccounts.functions";
 
 const KIND_LABEL: Record<AccountKind, string> = { producer: "Administrador Produtor", point: "Administrador Point", admin: "Administrador (antigo)" };
-const emptyForm = { name: "", email: "", password: "", kind: "producer" as "producer" | "point" };
+const emptyForm = { name: "", username: "", email: "", password: "", kind: "producer" as "producer" | "point" };
 
-type Account = { id: string; email: string; name: string; kind: AccountKind };
+type Account = { id: string; email: string; username: string | null; name: string; kind: AccountKind };
+const label = (a: Account) => a.name || a.username || a.email;
 
 /** Contas de Produtor e Point: o Master cria com senha, sem convite por e-mail. */
 export function AdminAccounts() {
@@ -37,7 +38,7 @@ export function AdminAccounts() {
 
   const create = useMutation({
     mutationFn: () => createFn({ data: form }),
-    onSuccess: () => { toast.success(`Conta de ${form.name} criada. Passe o e-mail e a senha para a pessoa entrar.`); setForm(emptyForm); setShowPassword(false); refresh(); },
+    onSuccess: () => { toast.success(`Conta criada. ${form.name} entra com o usuário ${form.username.trim().toLowerCase()} e a senha.`); setForm(emptyForm); setShowPassword(false); refresh(); },
     onError: (e: Error) => toast.error(e.message),
   });
   const toggle = useMutation({ mutationFn: (item: { id: string; active: boolean }) => activeFn({ data: item }), onSuccess: () => { toast.success("Acesso atualizado."); refresh(); }, onError: (e: Error) => toast.error(e.message) });
@@ -57,8 +58,12 @@ export function AdminAccounts() {
       <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor="admin-name">Nome
         <Input id="admin-name" required minLength={2} value={form.name} onChange={set("name")} autoComplete="off" />
       </label>
-      <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor="admin-email">E-mail para entrar
-        <Input id="admin-email" type="email" required value={form.email} onChange={set("email")} placeholder="nome@exemplo.com" autoComplete="off" />
+      <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor="admin-username">Usuário
+        <Input id="admin-username" required minLength={3} maxLength={30} pattern="[a-z0-9][a-z0-9._\-]{1,28}[a-z0-9]" value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value.toLowerCase().replace(/\s+/g, "") }))} placeholder="dudaproducao" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" />
+        <span className="text-xs font-normal text-ink-soft">É o que a pessoa digita para entrar. Letras minúsculas, números, ponto, hífen ou sublinhado.</span>
+      </label>
+      <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor="admin-email">E-mail (opcional)
+        <Input id="admin-email" type="email" value={form.email} onChange={set("email")} placeholder="nome@exemplo.com" autoComplete="off" />
       </label>
       <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor="admin-password">Senha
         <span className="relative">
@@ -67,7 +72,7 @@ export function AdminAccounts() {
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </span>
-        <span className="text-xs font-normal text-ink-soft">Pelo menos 8 caracteres. A pessoa entra com este e-mail e esta senha.</span>
+        <span className="text-xs font-normal text-ink-soft">Pelo menos 8 caracteres.</span>
       </label>
       <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor="admin-kind">Tipo de conta
         <select id="admin-kind" value={form.kind} onChange={set("kind")} className="block h-9 w-full rounded-md border border-line bg-sheet px-3 text-sm">
@@ -84,22 +89,22 @@ export function AdminAccounts() {
     <ul className="divide-y divide-line">
       {accounts.data?.map((account) => <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div className="min-w-0">
-          <div className="font-medium">{account.name || account.email}</div>
-          {account.name && <div className="break-all text-sm text-ink-soft">{account.email}</div>}
+          <div className="font-medium">{label(account)}</div>
+          <div className="break-all text-sm text-ink-soft">{[account.username && `Usuário: ${account.username}`, account.email].filter(Boolean).join(" · ")}</div>
           <div className="text-sm text-ink-soft">{KIND_LABEL[account.kind]}</div>
           <span className={`pi-status ${account.active ? "pi-status--published" : "pi-status--cancelled"}`}>{account.active ? "Ativo" : "Bloqueado"}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={busy} onClick={() => { setResetting(account); setNewPassword(""); }}><KeyRound /> Trocar senha</Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => toggle.mutate({ id: account.id, active: !account.active })}>{account.active ? <ShieldOff /> : <ShieldCheck />}{account.active ? "Bloquear" : "Ativar"}</Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => setDeleting(account)} aria-label={`Excluir ${account.email}`}><Trash2 /> Excluir conta</Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => setDeleting(account)} aria-label={`Excluir ${label(account)}`}><Trash2 /> Excluir conta</Button>
         </div>
       </li>)}
     </ul>
 
     {resetting && <div role="dialog" aria-modal="true" aria-labelledby="reset-admin-title" className="fixed inset-0 z-50 flex items-center justify-center bg-[#110a22]/50 p-4" onKeyDown={(e) => { if (e.key === "Escape") setResetting(null); }}>
       <form className="w-full max-w-md rounded-[10px] border border-line bg-sheet p-6" onSubmit={(e) => { e.preventDefault(); changePassword.mutate(); }}>
-        <h3 id="reset-admin-title" className="section-title">Nova senha para {resetting.name || resetting.email}</h3>
+        <h3 id="reset-admin-title" className="section-title">Nova senha para {label(resetting)}</h3>
         <label className="mt-3 grid gap-1 text-sm font-medium" htmlFor="reset-password">Senha nova
           <Input id="reset-password" type="text" required minLength={8} autoFocus value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" />
           <span className="text-xs font-normal text-ink-soft">Pelo menos 8 caracteres. Passe a senha nova para a pessoa.</span>
@@ -110,8 +115,8 @@ export function AdminAccounts() {
 
     {deleting && <div role="dialog" aria-modal="true" aria-labelledby="delete-admin-title" className="fixed inset-0 z-50 flex items-center justify-center bg-[#110a22]/50 p-4" onKeyDown={(e) => { if (e.key === "Escape") setDeleting(null); }}>
       <div className="w-full max-w-md rounded-[10px] border border-line bg-sheet p-6">
-        <h3 id="delete-admin-title" className="section-title">Excluir a conta {deleting.email}?</h3>
-        <p className="mt-2 text-sm text-ink-soft">A conta {deleting.email} será excluída. {deleting.kind === "point" ? "Ela perde o acesso à agenda." : "Os artistas ligados a ela ficam sem produtor e continuam com o Master."} Não dá para desfazer.</p>
+        <h3 id="delete-admin-title" className="section-title">Excluir a conta de {label(deleting)}?</h3>
+        <p className="mt-2 text-sm text-ink-soft">A conta de {label(deleting)} será excluída. {deleting.kind === "point" ? "Ela perde o acesso à agenda." : "Os artistas ligados a ela ficam sem produtor e continuam com o Master."} Não dá para desfazer.</p>
         <div className="mt-5 flex justify-end gap-2"><Button variant="outline" autoFocus disabled={remove.isPending} onClick={() => setDeleting(null)}>Cancelar</Button><Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(deleting.id)}>{remove.isPending ? "Excluindo…" : "Excluir conta"}</Button></div>
       </div>
     </div>}
