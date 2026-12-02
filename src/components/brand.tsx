@@ -25,7 +25,7 @@ export function BrandMark({ to = "/", compact = false, className, tone = "defaul
 /** Assinatura EFCSYS — "by: efcsys". */
 export function EfcsysSignature({ className, version = false }: { className?: string; version?: boolean }) {
   const link = (
-    <a href="https://efcsys.com" target="_blank" rel="noreferrer" className={cn("text-xs text-ink-soft hover:text-ink", className)} title="Desenvolvido por EFCsys • Todos os direitos reservados.">
+    <a href="https://www.efcsys.com" target="_blank" rel="noreferrer" className={cn("text-xs text-ink-soft hover:text-ink", className)} title="Desenvolvido por EFCsys • Todos os direitos reservados.">
       by: <b className="font-semibold">efcsys</b>
     </a>
   );
