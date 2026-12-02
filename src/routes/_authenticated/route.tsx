@@ -7,12 +7,14 @@ import { amIAdmin } from "@/lib/admin.functions";
 import { BrandMark, EfcsysSignature, ThemeToggle } from "@/components/brand";
 import { InstallAppButton } from "@/components/PwaRegister";
 import { cn } from "@/lib/utils";
+import { mustChangePassword } from "@/lib/login";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/login" });
+    if (mustChangePassword(data.user)) throw redirect({ to: "/trocar-senha" });
     return { user: data.user };
   },
   component: AuthenticatedLayout,

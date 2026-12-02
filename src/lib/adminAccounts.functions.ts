@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { USERNAME_RE, loginEmail, normalizeUsername, usernameFromEmail } from "@/lib/login";
+import { PROVISIONAL_PASSWORD, USERNAME_RE, loginEmail, normalizeUsername, usernameFromEmail } from "@/lib/login";
 
 const accountId = z.object({ id: z.string().uuid() });
 
@@ -70,6 +70,8 @@ export const createAdminAccount = createServerFn({ method: "POST" })
       password: data.password,
       email_confirm: true,
       user_metadata: { full_name: data.name, username: data.username, contact_email: data.email || null },
+      // Senha provisória: o app pede uma senha nova no primeiro acesso.
+      app_metadata: { must_change_password: true },
     });
     if (error) {
       if (/already|registered|exists/i.test(error.message)) throw new Error(`O usuário "${data.username}" já existe. Escolha outro.`);
@@ -94,7 +96,12 @@ export const setAdminAccountPassword = createServerFn({ method: "POST" })
     const { assertMaster } = await import("@/server/adminGuard.server");
     await assertMaster(context.userId);
     const db = await requireMediumAdmin(data.id, context.userId);
-    const { error } = await db.auth.admin.updateUserById(data.id, { password: data.password });
+    const { data: current } = await db.auth.admin.getUserById(data.id);
+    const { error } = await db.auth.admin.updateUserById(data.id, {
+      password: data.password,
+      // Senha definida pelo Master é provisória: a pessoa troca ao entrar.
+      app_metadata: { ...(current?.user?.app_metadata ?? {}), must_change_password: true },
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -131,5 +138,22 @@ export const deleteAdminAccount = createServerFn({ method: "POST" })
     const { error } = await db.auth.admin.deleteUser(data.id);
     if (error) throw new Error("Artistas transferidos ao Master, mas a exclusão da conta falhou. Tente novamente.");
     (await import("@/server/roles.server")).forgetRoles(data.id);
+    return { ok: true };
+  });
+/** Troca da própria senha no primeiro acesso (ou depois de o Master redefinir). */
+export const changeOwnPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({
+    password: z.string().min(8).max(72).refine((v) => v.toLowerCase() !== PROVISIONAL_PASSWORD, "Escolha uma senha diferente da provisória."),
+  }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: current, error: readError } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (readError || !current?.user) throw new Error("Não foi possível confirmar sua conta. Entre de novo.");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(context.userId, {
+      password: data.password,
+      app_metadata: { ...(current.user.app_metadata ?? {}), must_change_password: false },
+    });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });

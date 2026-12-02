@@ -13,9 +13,10 @@ import {
   setAdminAccountPassword,
   type AccountKind,
 } from "@/lib/adminAccounts.functions";
+import { PROVISIONAL_PASSWORD } from "@/lib/login";
 
 const KIND_LABEL: Record<AccountKind, string> = { producer: "Administrador Produtor", point: "Administrador Point", admin: "Administrador (antigo)" };
-const emptyForm = { name: "", username: "", email: "", password: "", kind: "producer" as "producer" | "point" };
+const emptyForm = { name: "", username: "", email: "", password: PROVISIONAL_PASSWORD, kind: "producer" as "producer" | "point" };
 
 type Account = { id: string; email: string; username: string | null; name: string; kind: AccountKind };
 const label = (a: Account) => a.name || a.username || a.email;
@@ -38,13 +39,13 @@ export function AdminAccounts() {
 
   const create = useMutation({
     mutationFn: () => createFn({ data: form }),
-    onSuccess: () => { toast.success(`Conta criada. ${form.name} entra com o usuário ${form.username.trim().toLowerCase()} e a senha.`); setForm(emptyForm); setShowPassword(false); refresh(); },
+    onSuccess: () => { toast.success(`Conta criada. ${form.name} entra com o usuário ${form.username.trim().toLowerCase()} e a senha ${form.password}, e troca no primeiro acesso.`); setForm(emptyForm); setShowPassword(false); refresh(); },
     onError: (e: Error) => toast.error(e.message),
   });
   const toggle = useMutation({ mutationFn: (item: { id: string; active: boolean }) => activeFn({ data: item }), onSuccess: () => { toast.success("Acesso atualizado."); refresh(); }, onError: (e: Error) => toast.error(e.message) });
   const changePassword = useMutation({
     mutationFn: () => passwordFn({ data: { id: resetting!.id, password: newPassword } }),
-    onSuccess: () => { toast.success("Senha trocada."); setResetting(null); setNewPassword(""); },
+    onSuccess: () => { toast.success(`Senha redefinida para ${newPassword}. A pessoa cria uma nova ao entrar.`); setResetting(null); setNewPassword(""); },
     onError: (e: Error) => toast.error(e.message),
   });
   const remove = useMutation({ mutationFn: (id: string) => deleteFn({ data: { id } }), onSuccess: () => { toast.success("Conta excluída."); setDeleting(null); refresh(); qc.invalidateQueries({ queryKey: ["managed-artists"] }); }, onError: (e: Error) => toast.error(e.message) });
@@ -72,7 +73,7 @@ export function AdminAccounts() {
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </span>
-        <span className="text-xs font-normal text-ink-soft">Pelo menos 8 caracteres.</span>
+        <span className="text-xs font-normal text-ink-soft">Senha provisória: no primeiro acesso a pessoa cria a própria senha.</span>
       </label>
       <label className="grid min-w-0 gap-1 text-sm font-medium" htmlFor="admin-kind">Tipo de conta
         <select id="admin-kind" value={form.kind} onChange={set("kind")} className="block h-9 w-full rounded-md border border-line bg-sheet px-3 text-sm">
@@ -95,7 +96,7 @@ export function AdminAccounts() {
           <span className={`pi-status ${account.active ? "pi-status--published" : "pi-status--cancelled"}`}>{account.active ? "Ativo" : "Bloqueado"}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setResetting(account); setNewPassword(""); }}><KeyRound /> Trocar senha</Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setResetting(account); setNewPassword(PROVISIONAL_PASSWORD); }}><KeyRound /> Redefinir senha</Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => toggle.mutate({ id: account.id, active: !account.active })}>{account.active ? <ShieldOff /> : <ShieldCheck />}{account.active ? "Bloquear" : "Ativar"}</Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => setDeleting(account)} aria-label={`Excluir ${label(account)}`}><Trash2 /> Excluir conta</Button>
         </div>
@@ -107,9 +108,9 @@ export function AdminAccounts() {
         <h3 id="reset-admin-title" className="section-title">Nova senha para {label(resetting)}</h3>
         <label className="mt-3 grid gap-1 text-sm font-medium" htmlFor="reset-password">Senha nova
           <Input id="reset-password" type="text" required minLength={8} autoFocus value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" />
-          <span className="text-xs font-normal text-ink-soft">Pelo menos 8 caracteres. Passe a senha nova para a pessoa.</span>
+          <span className="text-xs font-normal text-ink-soft">Senha provisória: ao entrar, a pessoa cria uma senha nova.</span>
         </label>
-        <div className="mt-5 flex justify-end gap-2"><Button type="button" variant="outline" disabled={changePassword.isPending} onClick={() => setResetting(null)}>Cancelar</Button><Button type="submit" disabled={changePassword.isPending}>{changePassword.isPending ? "Salvando…" : "Trocar senha"}</Button></div>
+        <div className="mt-5 flex justify-end gap-2"><Button type="button" variant="outline" disabled={changePassword.isPending} onClick={() => setResetting(null)}>Cancelar</Button><Button type="submit" disabled={changePassword.isPending}>{changePassword.isPending ? "Salvando…" : "Redefinir senha"}</Button></div>
       </form>
     </div>}
 

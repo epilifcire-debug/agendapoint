@@ -20,3 +20,9 @@ export function usernameFromEmail(email: string | null | undefined) {
   const suffix = `@${LOGIN_DOMAIN}`;
   return email && email.endsWith(suffix) ? email.slice(0, -suffix.length) : null;
 }
+
+/** Senha provisória padrão das contas criadas pelo Master; trocada no primeiro acesso. */
+export const PROVISIONAL_PASSWORD = "123mudar";
+
+export const mustChangePassword = (user: { app_metadata?: Record<string, unknown> } | null | undefined) =>
+  user?.app_metadata?.must_change_password === true;
