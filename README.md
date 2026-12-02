@@ -41,6 +41,7 @@ O app no Lovable usava o Lovable Cloud. Para sair dele:
 4. Login por **e-mail e senha** já vem ativo (Authentication → Providers → Email). O Google fica para depois.
 5. Crie sua conta (login no app ou Authentication → Users) e rode `003_primeiro_master.sql` com seu e-mail.
 6. Rode `004_tipos_de_conta.sql` (Administrador Produtor e Administrador Point). Pode rodar de novo sem erro.
+7. (Opcional) Rode `005_usuario_master.sql` com o seu e-mail para entrar com o usuário `ericsilva`.
 6. Settings → API: copie URL, publishable key e secret (service role) para o `.env`.
 7. **Dados antigos**: exporte as tabelas no Lovable (Cloud → Database → exportar CSV) e importe na mesma ordem: `profiles` → `user_roles` → `managed_artists` → `managed_artist_events` → `managed_artist_media` → `agenda_shares` / `admin_agenda_access`. Imagens do bucket `avatars` precisam ser reenviadas (mesmo caminho).
 
