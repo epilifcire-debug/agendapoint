@@ -78,7 +78,7 @@ function AgendaPage() {
   const shares = useQuery({
     queryKey: ["agenda-shares"],
     queryFn: () => sharesFn(),
-    enabled: isAdmin,
+    enabled: canShare,
   });
   const revoke = useMutation({
     mutationFn: (id: string) => revokeShareFn({ data: { id } }),

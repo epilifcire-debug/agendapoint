@@ -73,8 +73,10 @@ function PublicAgendaPage() {
       events.filter((e) => {
         const d = new Date(e.start);
         if (isNaN(d.getTime())) return false;
-        if (month !== "all" && d.getMonth() !== Number(month)) return false;
-        if (year !== "all" && d.getFullYear() !== Number(year)) return false;
+        // mês/ano do show no horário de Brasília
+        const [yy, mm] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(d).split("-").map(Number);
+        if (month !== "all" && mm - 1 !== Number(month)) return false;
+        if (year !== "all" && yy !== Number(year)) return false;
         return true;
       }),
     [events, month, year],
@@ -238,7 +240,7 @@ const MONTHS = [
 
 function formatBadge(iso: string) {
   try {
-    return new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "short" })
+    return new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" })
       .format(new Date(iso))
       .replace(/\./g, "")
       .toUpperCase();
@@ -248,7 +250,7 @@ function formatBadge(iso: string) {
 }
 function formatTime(iso: string) {
   try {
-    return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+    return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
   } catch {
     return "";
   }

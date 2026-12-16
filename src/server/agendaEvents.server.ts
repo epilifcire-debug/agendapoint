@@ -59,12 +59,10 @@ export function mergeAgendaEvents(
 
 export function agendaRange(month: number, year: number) {
   const allYear = month === -1;
-  const timeMin = allYear
-    ? new Date(Date.UTC(year, 0, 1, 0, 0, 0))
-    : new Date(Date.UTC(year, month, 1, 0, 0, 0));
-  const timeMax = allYear
-    ? new Date(Date.UTC(year + 1, 0, 1, 0, 0, 0))
-    : new Date(Date.UTC(year, month + 1, 1, 0, 0, 0));
+  // meia-noite de Brasília (UTC-3, sem horário de verão) = 03:00 UTC
+  const at = (y: number, m: number) => new Date(Date.UTC(y, m, 1, 3, 0, 0));
+  const timeMin = allYear ? at(year, 0) : at(year, month);
+  const timeMax = allYear ? at(year + 1, 0) : at(year, month + 1);
   return { timeMin, timeMax };
 }
 

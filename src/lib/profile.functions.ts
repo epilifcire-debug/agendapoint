@@ -27,6 +27,21 @@ const ProfileUpdateSchema = z.object({
 
 const SIGNED_TTL = 60 * 60 * 24; // 24h
 
+/** Imagem nova só pode apontar para a pasta do próprio usuário no storage (valor antigo igual passa). */
+function assertOwnImage(value: string | null | undefined, current: string | null | undefined, userId: string) {
+  const v = (value ?? "").trim();
+  if (!v || v === (current ?? "").trim()) return;
+  const { path } = resolveStoredImage(v);
+  if (!path || !path.startsWith(`${userId}/`) || path.includes("..")) {
+    throw new Error("Imagem inválida. Envie a foto novamente.");
+  }
+}
+
+async function currentImages(context: { supabase: any; userId: string }) {
+  const { data } = await context.supabase.from("profiles").select("avatar_url, cover_url").eq("id", context.userId).maybeSingle();
+  return (data ?? {}) as { avatar_url?: string | null; cover_url?: string | null };
+}
+
 export const getMyProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -60,6 +75,9 @@ export const updateMyProfile = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => ProfileUpdateSchema.parse(input))
   .handler(async ({ data, context }) => {
     // id is always forced to the authenticated user: nobody can edit another artist.
+    const atual = await currentImages(context);
+    if (data.avatar_url !== undefined) assertOwnImage(data.avatar_url, atual.avatar_url, context.userId);
+    if (data.cover_url !== undefined) assertOwnImage(data.cover_url, atual.cover_url, context.userId);
     const payload = { ...data, id: context.userId, updated_at: new Date().toISOString() };
     const { data: row, error } = await context.supabase
       .from("profiles")
@@ -76,6 +94,8 @@ export const setCoverUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CoverSchema.parse(input))
   .handler(async ({ data, context }) => {
+    const atual = await currentImages(context);
+    assertOwnImage(data.cover_url, atual.cover_url, context.userId);
     const { error } = await context.supabase
       .from("profiles")
       .update({ cover_url: data.cover_url || null, updated_at: new Date().toISOString() } as never)

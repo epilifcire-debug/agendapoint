@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { BrandMark, EfcsysSignature, logoUrl } from "@/components/brand";
 import { GOOGLE_ENABLED } from "@/lib/features";
 import { supabase } from "@/integrations/supabase/client";
-import { loginEmail } from "@/lib/login";
+import { LOGIN_DOMAIN, loginEmail } from "@/lib/login";
+import { entrarComEmailContato } from "@/lib/loginContato.functions";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -44,10 +45,16 @@ function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: loginEmail(form.login),
-        password: form.password,
-      });
+      const email = loginEmail(form.login);
+      let { error } = await supabase.auth.signInWithPassword({ email, password: form.password });
+      // Contas criadas pelo Master entram pelo usuário; o e-mail digitado pode ser o de contato.
+      if (error && /invalid login credentials/i.test(error.message) && email.includes("@") && !email.endsWith(`@${LOGIN_DOMAIN}`)) {
+        const r = await entrarComEmailContato({ data: { email, password: form.password } });
+        if (r.ok) {
+          const set = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+          error = set.error;
+        }
+      }
       if (error) throw new Error(/invalid login credentials/i.test(error.message) ? "Usuário ou senha incorretos. Confira e tente de novo." : error.message);
       navigate({ to: "/dashboard", replace: true });
     } catch (err) {

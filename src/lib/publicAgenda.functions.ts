@@ -21,7 +21,7 @@ export const getPublicAgenda = createServerFn({ method: "GET" })
       .select(
         "id, artist_name, handle, avatar_url, cover_url, cover_fit, cover_zoom, city, genre, bio, instagram, tiktok, twitter, youtube, spotify, soundcloud, phone, whatsapp, show_whatsapp",
       )
-      .ilike("handle", data.handle)
+      .eq("handle", data.handle.trim().toLowerCase())
       .maybeSingle();
 
     if (!profile) return { profile: null, events: [] as PublicEvent[] };

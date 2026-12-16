@@ -33,14 +33,22 @@ export function AdminDashboard() {
 
   const agenda = useQuery({
     queryKey: ["admin-dash-agenda", year, ids.join(",")],
-    queryFn: () => agendaFn({ data: { artistIds: ids, month: -1, year } }),
+    // ano atual + próximo: em dezembro os shows de janeiro também são "próximos"
+    queryFn: async () => {
+      const [atual, proximo] = await Promise.all([
+        agendaFn({ data: { artistIds: ids, month: -1, year } }),
+        agendaFn({ data: { artistIds: ids, month: -1, year: year + 1 } }),
+      ]);
+      return { ...atual, events: [...(atual.events ?? []), ...(proximo.events ?? [])] };
+    },
     enabled: ids.length > 0,
   });
 
   const all = agenda.data?.events ?? [];
   const monthKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" });
   const events = all.filter((e) => monthKey.format(new Date(e.start)) === monthKey.format(now));
-  const startOfToday = new Date(now.toDateString());
+  const hojeBR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+  const startOfToday = new Date(`${hojeBR}T00:00:00-03:00`);
   const upcoming = all
     .filter((e) => { const d = new Date(e.start); return !Number.isNaN(d.getTime()) && d >= startOfToday && eventStatusKind(e) !== "cancelled"; })
     .sort((a, b) => a.start.localeCompare(b.start))

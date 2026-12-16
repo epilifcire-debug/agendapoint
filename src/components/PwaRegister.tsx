@@ -26,8 +26,10 @@ export function PwaRegister() {
 
     if ("serviceWorker" in navigator && import.meta.env.PROD) {
       let reloading = false;
+      // na primeira instalação o SW assume o controle sem ser atualização: não recarrega
+      const hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (reloading) return;
+        if (reloading || !hadController) return;
         reloading = true;
         window.location.reload();
       });

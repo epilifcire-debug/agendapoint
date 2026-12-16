@@ -366,8 +366,8 @@ function formatDateRange(startISO: string, endISO: string) {
   try {
     const s = new Date(startISO);
     const e = new Date(endISO);
-    const fmtDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
-    const fmtTime = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const fmtDate = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" });
+    const fmtTime = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
     return `${fmtDate.format(s)} · ${fmtTime.format(s)} — ${fmtTime.format(e)}`;
   } catch {
     return startISO;
