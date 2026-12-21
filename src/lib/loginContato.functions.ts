@@ -16,23 +16,16 @@ export const entrarComEmailContato = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const falha = { ok: false as const };
     if (data.email.endsWith(`@${LOGIN_DOMAIN}`)) return falha;
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let loginInterno: string | null = null;
-    for (let page = 1; page <= 20 && !loginInterno; page++) {
-      const { data: lista, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });
-      if (error) return falha;
-      const achado = lista.users.find((u) =>
-        String((u.user_metadata as Record<string, unknown> | null)?.contact_email ?? "").trim().toLowerCase() === data.email);
-      if (achado?.email) loginInterno = achado.email;
-      if (lista.users.length < 200) break;
-    }
-    if (!loginInterno) return falha;
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-    if (!url || !key) return falha;
-    const { createClient } = await import("@supabase/supabase-js");
-    const anon = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: sessao, error } = await anon.auth.signInWithPassword({ email: loginInterno, password: data.password });
-    if (error || !sessao.session) return falha;
-    return { ok: true as const, access_token: sessao.session.access_token, refresh_token: sessao.session.refresh_token };
+    const { getSql } = await import("@/server/pg.server");
+    const { findUserById, signInWithPassword } = await import("@/server/authCore.server");
+    const sql = await getSql();
+    const [conta] = await sql<{ id: string }[]>`
+      SELECT id FROM usuarios
+      WHERE lower(trim(coalesce(user_metadata->>'contact_email', ''))) = ${data.email}
+      ORDER BY created_at LIMIT 1`;
+    const row = conta ? await findUserById(sql, conta.id) : null;
+    if (!row) return falha;
+    const r = await signInWithPassword(sql, row.email, data.password);
+    if ("error" in r) return falha;
+    return { ok: true as const, access_token: r.session.access_token, refresh_token: r.session.refresh_token };
   });

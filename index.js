@@ -30,7 +30,7 @@ function fingerprint() {
   for (const f of ["package.json", "package-lock.json", "vite.config.ts", "tsconfig.json"]) {
     if (existsSync(join(root, f))) h.update(readFileSync(join(root, f)));
   }
-  for (const dir of ["src", "public"]) {
+  for (const dir of ["src", "public", "db"]) {
     if (existsSync(join(root, dir))) h.update(walk(join(root, dir)).sort().join("\n"));
   }
   for (const [k, v] of Object.entries(process.env).sort()) if (k.startsWith("VITE_")) h.update(`${k}=${v}`);

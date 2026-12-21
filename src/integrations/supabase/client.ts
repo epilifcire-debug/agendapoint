@@ -1,67 +1,207 @@
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from './types';
+/**
+ * Cliente do navegador (antes: supabase-js). Agora o login é do próprio app,
+ * no Postgres da Shard: este arquivo guarda a sessão no aparelho e fala com
+ * /api/auth e /api/arquivos. Mantém os mesmos nomes (supabase.auth.*,
+ * supabase.storage.*) para as telas continuarem iguais.
+ */
 
-function isNewSupabaseApiKey(value: string): boolean {
-  return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
-}
+type User = {
+  id: string;
+  email: string;
+  user_metadata: Record<string, any>;
+  app_metadata: Record<string, any>;
+  banned_until: string | null;
+  created_at: string;
+  [key: string]: unknown;
+};
+type Session = { access_token: string; refresh_token: string; expires_at: number; expires_in: number; token_type: string; user: User };
+type AuthError = { message: string; status?: number; name: string };
+type AuthEvent = "INITIAL_SESSION" | "SIGNED_IN" | "SIGNED_OUT" | "USER_UPDATED" | "TOKEN_REFRESHED";
+type Listener = (event: AuthEvent, session: Session | null) => void;
 
-function createSupabaseFetch(supabaseKey: string): typeof fetch {
-  return (input, init) => {
-    const headers = new Headers(
-      typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
-    );
+const STORAGE_KEY = "agendapoint.sessao";
+const listeners = new Set<Listener>();
+const hasWindow = () => typeof window !== "undefined";
 
-    if (init?.headers) {
-      new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+const authError = (message: string, status?: number): AuthError => ({ message, status, name: "AuthApiError" });
+
+function readSession(): Session | null {
+  if (!hasWindow()) return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as Session;
+    if (!s?.access_token || (s.expires_at && s.expires_at * 1000 < Date.now())) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      return null;
     }
-
-    // New Supabase API keys are opaque strings, not bearer JWTs.
-    if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
-      headers.delete('Authorization');
-    }
-
-    headers.set('apikey', supabaseKey);
-    return fetch(input, { ...init, headers });
-  };
-}
-
-
-function createSupabaseClient() {
-  // Use import.meta.env for client-side (Vite build-time replacement)
-  // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
-
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    const missing = [
-      ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
-      ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
-    ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Configure as variáveis no .env (veja .env.example).`;
-    console.error(`[Supabase] ${message}`);
-    throw new Error(message);
+    return s;
+  } catch {
+    return null;
   }
+}
 
-  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    global: {
-      fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
-    },
-    auth: {
-      storage: typeof window === 'undefined' ? undefined : window.localStorage,
-      persistSession: true,
-      autoRefreshToken: true,
+function writeSession(session: Session | null) {
+  if (!hasWindow()) return;
+  if (session) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  else window.localStorage.removeItem(STORAGE_KEY);
+}
+
+function emit(event: AuthEvent, session: Session | null) {
+  for (const fn of Array.from(listeners)) {
+    try {
+      fn(event, session);
+    } catch (e) {
+      console.error(e);
     }
+  }
+}
+
+async function api<T>(path: string, init: RequestInit & { token?: string | null } = {}): Promise<{ data: T | null; status: number; error: string | null }> {
+  const { token, ...rest } = init;
+  const headers = new Headers(rest.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (rest.body && typeof rest.body === "string") headers.set("content-type", "application/json");
+  try {
+    const r = await fetch(path, { ...rest, headers, credentials: "same-origin" });
+    const body = (await r.json().catch(() => ({}))) as any;
+    if (!r.ok) return { data: null, status: r.status, error: String(body?.error ?? `Erro ${r.status}`) };
+    return { data: body as T, status: r.status, error: null };
+  } catch {
+    return { data: null, status: 0, error: "Sem conexão. Confira a internet e tente de novo." };
+  }
+}
+
+async function fetchUser(session: Session): Promise<{ user: User | null; error: AuthError | null }> {
+  const r = await api<{ user: User }>("/api/auth/usuario", { method: "GET", token: session.access_token });
+  if (r.status === 401) {
+    writeSession(null);
+    emit("SIGNED_OUT", null);
+    return { user: null, error: authError("Sessão expirada. Entre novamente.", 401) };
+  }
+  if (!r.data?.user) return { user: null, error: authError(r.error ?? "Não foi possível ler a conta.", r.status) };
+  writeSession({ ...session, user: r.data.user });
+  return { user: r.data.user, error: null };
+}
+
+const auth = {
+  async getSession() {
+    return { data: { session: readSession() }, error: null };
+  },
+
+  async getUser() {
+    const session = readSession();
+    if (!session) return { data: { user: null }, error: authError("Auth session missing!", 401) };
+    const { user, error } = await fetchUser(session);
+    return { data: { user }, error };
+  },
+
+  async signInWithPassword({ email, password }: { email: string; password: string }) {
+    const r = await api<{ session: Session }>("/api/auth/entrar", { method: "POST", body: JSON.stringify({ email, password }) });
+    if (!r.data?.session) return { data: { user: null, session: null }, error: authError(r.error ?? "Invalid login credentials", r.status) };
+    writeSession(r.data.session);
+    emit("SIGNED_IN", r.data.session);
+    return { data: { user: r.data.session.user, session: r.data.session }, error: null };
+  },
+
+  /** Usado pelo login com o e-mail de contato: o servidor já criou a sessão. */
+  async setSession({ access_token }: { access_token: string; refresh_token?: string }) {
+    const base: Session = { access_token, refresh_token: access_token, expires_at: Math.floor(Date.now() / 1000) + 30 * 86400, expires_in: 30 * 86400, token_type: "bearer", user: null as unknown as User };
+    const { user, error } = await fetchUser(base);
+    if (!user) return { data: { user: null, session: null }, error };
+    const session = { ...base, user };
+    writeSession(session);
+    emit("SIGNED_IN", session);
+    return { data: { user, session }, error: null };
+  },
+
+  async refreshSession() {
+    const session = readSession();
+    if (!session) return { data: { user: null, session: null }, error: authError("Auth session missing!", 401) };
+    const { user, error } = await fetchUser(session);
+    if (!user) return { data: { user: null, session: null }, error };
+    const next = { ...session, user };
+    emit("TOKEN_REFRESHED", next);
+    return { data: { user, session: next }, error: null };
+  },
+
+  async updateUser(attrs: { password?: string }) {
+    const session = readSession();
+    if (!session) return { data: { user: null }, error: authError("Auth session missing!", 401) };
+    if (!attrs.password) return { data: { user: session.user }, error: null };
+    const r = await api<{ user: User }>("/api/auth/senha", { method: "POST", token: session.access_token, body: JSON.stringify({ password: attrs.password }) });
+    if (!r.data?.user) return { data: { user: null }, error: authError(r.error ?? "Não foi possível salvar a senha.", r.status) };
+    const next = { ...session, user: r.data.user };
+    writeSession(next);
+    emit("USER_UPDATED", next);
+    return { data: { user: r.data.user }, error: null };
+  },
+
+  async signOut() {
+    const session = readSession();
+    writeSession(null);
+    if (session) await api("/api/auth/sair", { method: "POST", token: session.access_token });
+    emit("SIGNED_OUT", null);
+    return { error: null };
+  },
+
+  async signInWithOAuth(_opts: unknown) {
+    return { data: { provider: null, url: null }, error: authError("Entrar com Google não está disponível. Use usuário e senha.") };
+  },
+
+  onAuthStateChange(callback: Listener) {
+    listeners.add(callback);
+    // Igual ao supabase-js: avisa a sessão atual logo depois de assinar.
+    queueMicrotask(() => {
+      if (listeners.has(callback)) callback("INITIAL_SESSION", readSession());
+    });
+    return { data: { subscription: { unsubscribe: () => { listeners.delete(callback); } } } };
+  },
+};
+
+// Outra aba entrou ou saiu: repassa o aviso.
+if (hasWindow()) {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== STORAGE_KEY) return;
+    const s = readSession();
+    emit(s ? "SIGNED_IN" : "SIGNED_OUT", s);
   });
 }
 
-let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
+const fileUrl = (bucket: string, path: string, query: string) =>
+  `/api/arquivos/${encodeURIComponent(bucket)}/${path.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/")}${query}`;
 
-// Import the supabase client like this:
-// import { supabase } from "@/integrations/supabase/client";
-export const supabase = new Proxy({} as ReturnType<typeof createSupabaseClient>, {
-  get(_, prop, receiver) {
-    if (!_supabase) _supabase = createSupabaseClient();
-    return Reflect.get(_supabase, prop, receiver);
+async function putFile(url: string, file: Blob, contentType: string | undefined, token: string | null) {
+  const headers = new Headers({ "content-type": contentType || file.type || "application/octet-stream" });
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  try {
+    const r = await fetch(url, { method: "PUT", body: file, headers });
+    const body = (await r.json().catch(() => ({}))) as any;
+    if (!r.ok) return { data: null, error: { message: String(body?.error ?? "Não foi possível enviar o arquivo."), statusCode: String(r.status) } };
+    return { data: { path: String(body.path ?? ""), fullPath: String(body.Key ?? "") }, error: null };
+  } catch {
+    return { data: null, error: { message: "Sem conexão. Confira a internet e tente de novo.", statusCode: "0" } };
+  }
+}
+
+const storage = {
+  from(bucket: string) {
+    return {
+      /** Envio para a própria pasta (<id da conta>/...). */
+      upload(path: string, file: Blob, opts?: { contentType?: string; upsert?: boolean; cacheControl?: string }) {
+        return putFile(fileUrl(bucket, path, ""), file, opts?.contentType, readSession()?.access_token ?? null);
+      },
+      /** Envio com o token que o servidor gerou (prepareManagedUpload). */
+      uploadToSignedUrl(path: string, token: string, file: Blob, opts?: { contentType?: string }) {
+        return putFile(fileUrl(bucket, path, `?token=${encodeURIComponent(token)}`), file, opts?.contentType, null);
+      },
+      async createSignedUrl(path: string, ttl: number) {
+        const session = readSession();
+        const r = await api<{ signedUrl: string }>(`/api/auth/link-arquivo?bucket=${encodeURIComponent(bucket)}&path=${encodeURIComponent(path)}&ttl=${ttl}`, { method: "GET", token: session?.access_token ?? null });
+        return r.data?.signedUrl ? { data: { signedUrl: r.data.signedUrl }, error: null } : { data: null, error: { message: r.error ?? "Sem link" } };
+      },
+    };
   },
-});
+};
 
+export const supabase = { auth, storage };

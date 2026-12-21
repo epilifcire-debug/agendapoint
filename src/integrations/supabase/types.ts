@@ -135,6 +135,7 @@ export type Database = {
           banner_path: string | null
           city: string | null
           created_at: string
+          created_by: string | null
           description: string | null
           ends_at: string | null
           google_event_id: string | null
@@ -157,6 +158,7 @@ export type Database = {
           banner_path?: string | null
           city?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string | null
           ends_at?: string | null
           google_event_id?: string | null
@@ -179,6 +181,7 @@ export type Database = {
           banner_path?: string | null
           city?: string | null
           created_at?: string
+          created_by?: string | null
           description?: string | null
           ends_at?: string | null
           google_event_id?: string | null

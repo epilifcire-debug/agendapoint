@@ -1,7 +1,7 @@
 # Agenda Point do Ingresso
 
 Plataforma de gestão e divulgação de agendas de artistas (Point do Ingresso), fora do Lovable.
-**Stack:** TanStack Start (React 19, SSR) · Tailwind 4 · Supabase · Nitro (Node) · Docker · PWA instalável.
+**Stack:** TanStack Start (React 19, SSR) · Tailwind 4 · Postgres da Shard (banco efcsys) · Nitro (Node) · Docker · PWA instalável.
 Padrão visual: design system "Point do Ingresso" (efcsys-skills `design-direction`) — Big Shoulders Display + Onest, cores do logo, o ingresso como elemento principal, tema claro/escuro.
 
 ## Rodar localmente
@@ -26,29 +26,32 @@ O `Dockerfile` continua disponível para hospedagens que usam Docker.
 
 Teste local da imagem:
 ```bash
-docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_PUBLISHABLE_KEY=... -t agendapoint .
+docker build -t agendapoint .
 docker run --env-file .env -p 8080:80 agendapoint
 ```
 
-## Supabase (projeto novo)
+## Banco (Postgres da Shard) — desde a v2.0.0
 
-O app no Lovable usava o Lovable Cloud. Para sair dele:
+O app não usa mais o Supabase. Dados, login e imagens ficam no banco **efcsys** da Shard, no schema `agendapoint` (variável `DB_SCHEMA`).
 
-1. Crie um projeto em supabase.com (região São Paulo).
-2. SQL Editor → rode, nesta ordem: `supabase/setup/001_schema_parte1.sql`, depois `002_schema_parte2.sql`.
-   **Projeto ligado ao GitHub (integração do Supabase):** ele já aplica `supabase/migrations` sozinho. Nesse caso rode só `supabase/setup/002_complemento_github.sql` (bucket de fotos + tabelas de artistas, shows e galeria).
-3. Authentication → URL Configuration: **Site URL** `https://agenda.efcsys.com`; **Redirect URLs** `https://agenda.efcsys.com/**` e `http://localhost:3000/**`.
-4. Login por **e-mail e senha** já vem ativo (Authentication → Providers → Email). O Google fica para depois.
-5. Crie sua conta (login no app ou Authentication → Users) e rode `003_primeiro_master.sql` com seu e-mail.
-6. Rode `004_tipos_de_conta.sql` (Administrador Produtor e Administrador Point). Pode rodar de novo sem erro.
-7. (Opcional) Rode `005_usuario_master.sql` com o seu e-mail para entrar com o usuário `ericsilva`.
-8. Rode `006_capa_celular.sql` (capa separada para o celular).
-6. Settings → API: copie URL, publishable key e secret (service role) para o `.env`.
-7. **Dados antigos**: exporte as tabelas no Lovable (Cloud → Database → exportar CSV) e importe na mesma ordem: `profiles` → `user_roles` → `managed_artists` → `managed_artist_events` → `managed_artist_media` → `agenda_shares` / `admin_agenda_access`. Imagens do bucket `avatars` precisam ser reenviadas (mesmo caminho).
+- **Tabelas:** criadas sozinhas no início do app a partir de `db/schema.sql` (pode rodar de novo sem erro). As colunas são as mesmas do Supabase.
+- **Login:** contas em `usuarios` (senha com bcrypt) e sessões em `sessoes`. Login por usuário ou e-mail, como antes. Rotas em `/api/auth/*` (`src/server/httpApi.server.ts`).
+- **Imagens:** tabela `arquivos`; o navegador recebe links assinados `/api/arquivos/...` (`APP_SECRET`).
+- **Código:** `src/server/pgClient.server.ts` tem a mesma forma do supabase-js (`from().select().eq()`, `auth.admin`, `storage`), então as funções do app seguem iguais. Sem RLS: cada função confere a permissão no servidor (`assertAdmin`, `assertArtistAccess`).
+- **Admin Master:** na primeira subida, se não houver nenhum Master, o app cria `MASTER_EMAIL` com `MASTER_SENHA` (troca no 1º acesso).
+- **Saúde:** `GET /api/saude` responde a versão e se o banco está ok.
+
+### Copiar do Supabase antigo (uma vez)
+
+Com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` nas variáveis do app, rode dentro do app na Shard: `npm run importar`. Ele lê o Supabase só com GET, apaga o schema `agendapoint` e copia contas, tabelas e imagens, mostrando a conferência de cada uma. O Supabase não entrega senhas: cada conta entra com `SENHA_PROVISORIA` (padrão `123mudar`) e o Master com `MASTER_SENHA`, e todos criam a própria senha no 1º acesso. Depois, apague as duas variáveis do Supabase.
+
+Testes do cliente do banco: `DATABASE_URL=... npx vite-node --config test/vite.test.config.ts test/shim.test.ts`.
+
+A pasta `supabase/` ficou só como histórico do esquema antigo.
 
 ## Google Cloud (OPCIONAL — login com Google + Google Calendar)
 
-Desligado por padrão: o app funciona só com o cadastro manual de shows. Para ligar, defina `VITE_GOOGLE_ENABLED=true` (build e execução), preencha as variáveis `GOOGLE_*` e `APP_USER_CONNECTION_KEY_SECRET` e ative o provedor Google no Supabase.
+Desligado por padrão: o app funciona só com o cadastro manual de shows. Para ligar, defina `VITE_GOOGLE_ENABLED=true` (build e execução), preencha as variáveis `GOOGLE_*` e `APP_USER_CONNECTION_KEY_SECRET`. O login com Google ficou desligado na v2.0.0 (só o Google Calendar usa o cliente OAuth).
 
 Um único cliente OAuth "Aplicativo da Web" atende os dois usos:
 

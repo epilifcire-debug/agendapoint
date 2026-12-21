@@ -208,7 +208,7 @@ export const saveManagedEvent = createServerFn({ method: "POST" })
       return { id };
     }
     const { data: created, error } = await context.supabase.from("managed_artist_events")
-      .insert({ ...fields, owner_admin_id: artist.owner_admin_id }).select("id").single();
+      .insert({ ...fields, owner_admin_id: artist.owner_admin_id, created_by: context.userId }).select("id").single();
     if (error) throw new Error(error.code === "23505" ? "Este slug de evento já está em uso." : error.message);
     return { id: created.id };
   });
