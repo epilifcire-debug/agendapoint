@@ -24,7 +24,13 @@ function connect(): Sql {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("Falta a variável DATABASE_URL (banco efcsys da Shard).");
   const schema = dbSchema();
-  return postgres(url, {
+  // A Shard entrega o endereço com ?ssl=true; o certificado é interno, então conecta com TLS sem validar a cadeia.
+  const u = new URL(url);
+  const wantsSsl = ["true", "require", "1"].includes(u.searchParams.get("ssl") ?? u.searchParams.get("sslmode") ?? "") || process.env.DATABASE_SSL === "true";
+  u.searchParams.delete("ssl");
+  u.searchParams.delete("sslmode");
+  return postgres(u.toString(), {
+    ssl: wantsSsl ? { rejectUnauthorized: false } : false,
     max: Number(process.env.DB_POOL_MAX || 5),
     idle_timeout: 30,
     connect_timeout: 15,

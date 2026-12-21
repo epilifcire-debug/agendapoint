@@ -42,7 +42,11 @@ async function sbJson(path, init = {}) {
   return r.json();
 }
 
-const sql = postgres(env.DATABASE_URL, { max: 2, prepare: false, onnotice: () => {}, connection: { search_path: `${SCHEMA},public`, TimeZone: "UTC" } });
+const dbUrl = new URL(env.DATABASE_URL);
+const wantsSsl = ["true", "require", "1"].includes(dbUrl.searchParams.get("ssl") ?? dbUrl.searchParams.get("sslmode") ?? "") || env.DATABASE_SSL === "true";
+dbUrl.searchParams.delete("ssl");
+dbUrl.searchParams.delete("sslmode");
+const sql = postgres(dbUrl.toString(), { ssl: wantsSsl ? { rejectUnauthorized: false } : false, max: 2, prepare: false, onnotice: () => {}, connection: { search_path: `${SCHEMA},public`, TimeZone: "UTC" } });
 
 // Valor guardado como link do Storage do Supabase vira só o caminho do arquivo.
 function storagePath(v) {
