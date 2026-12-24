@@ -215,8 +215,11 @@
   .aug-stagger > *:nth-child(2) { animation-delay: 45ms; } .aug-stagger > *:nth-child(3) { animation-delay: 90ms; }
   .aug-stagger > *:nth-child(4) { animation-delay: 135ms; } .aug-stagger > *:nth-child(5) { animation-delay: 180ms; }
   .aug-stagger > *:nth-child(n+6) { animation-delay: 220ms; }
-  .toggle-eclipse { --te-altura: 34px; --te-ouro: #ff6b78; --te-foco: var(--violet); --te-noite: #0d0e16; --te-dia: #d8dbe6; }
 }
+
+/* Toggle Eclipse nas cores do app: trilho = fundo, botão = cartão, contorno = linha, sol = tinta, anel = vermelho da marca.
+   Fora de @layer de propósito: o CSS do switch é importado sem camada e ganharia de qualquer regra em camada. */
+html .toggle-eclipse { --te-altura: 34px; --te-fundo: var(--paper); --te-botao: var(--sheet); --te-borda: var(--line); --te-tinta: var(--ink-soft); --te-lua: var(--ink); --te-ouro: var(--pink); --te-foco: var(--violet); }
 
 @keyframes aug-draw { to { stroke-dashoffset: 0; } }
 @keyframes aug-cut { to { stroke-dashoffset: 615; } }

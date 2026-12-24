@@ -1,13 +1,19 @@
 /* Toggle Eclipse (sol → eclipse → lua): efcsys-skills/skills/efeitos-site
- * O tamanho todo sai de --te-altura. Cores: ajuste à identidade do app. */
+ * O tamanho todo sai de --te-altura. Padrão: veste as cores do próprio app (trilho = fundo do app,
+ * botão = superfície, contorno = linha, ícone = tinta, anel = destaque), para não parecer colado na tela.
+ * Ligue as variáveis aos tokens do app (ex.: --te-fundo: var(--paper)). O vidro do vídeo original
+ * fica na classe .te-classico. */
 .toggle-eclipse {
   --te-altura: 38px;
   --te-icone: 0.8em;             /* em tamanho grande, 0.6em fica mais fiel ao vídeo */
-  --te-tinta: #2a2420;           /* sol */
-  --te-lua: #fff;
-  --te-ouro: #f3cf8e;            /* anel do eclipse */
-  --te-dia: #d9d2cb;             /* vidro no claro */
-  --te-noite: #0e0c0b;           /* vidro no escuro */
+  --te-fundo: #eeeef2;           /* trilho: o fundo do app */
+  --te-botao: #ffffff;           /* botão: a superfície (cartão) do app */
+  --te-borda: #dcdde4;           /* contorno: a linha do app */
+  --te-tinta: #2a2420;           /* sol e ícones apagados: a tinta do app */
+  --te-lua: #fff;                /* lua (no escuro, a tinta clara do app) */
+  --te-ouro: #f3cf8e;            /* anel do eclipse: o destaque do app */
+  --te-dia: var(--te-botao);     /* usados pelo JS para apagar o disco do sol */
+  --te-noite: var(--te-botao);
   --te-foco: #b8853a;
   /* escritos pelo toggle-eclipse.js */
   --p: 0;                        /* posição: 0 sol, 1 lua */
@@ -39,14 +45,9 @@
 .te-dia { opacity: calc(1 - var(--n)); }
 .te-noite { opacity: var(--n); }
 
-.te-trilho.te-dia {
-  background: linear-gradient(100deg, #fff9, #fff3 45%, #fffb 70%, #fff4), var(--te-dia);
-  box-shadow: inset 0 0 0 max(1px, .008em) #fffc, inset 0 .02em .05em #0003, 0 0 0 max(.5px, .004em) #0003;
-}
-.te-trilho.te-noite {
-  background: linear-gradient(100deg, #fff1, #0000 40%, #fff1), var(--te-noite);
-  box-shadow: inset 0 0 0 max(1px, .006em) #fff6;
-}
+/* Padrão: uma camada só, nas cores do app (o tema troca no meio do eclipse e o switch acompanha) */
+.te-trilho.te-dia { opacity: 1; background: var(--te-fundo); box-shadow: inset 0 0 0 1.5px var(--te-borda); transition: background-color .3s, box-shadow .3s; }
+.te-trilho.te-noite, .te-vidro.te-noite { display: none; }
 
 .toggle-eclipse .te-botao {
   top: .055em; left: .055em; width: 1.12em; height: .89em;
@@ -55,27 +56,20 @@
 }
 /* o vidro engorda um pouco no meio do caminho */
 .te-corpo { inset: 0; transform: scaleX(var(--te-estica, 1)); }
-.te-vidro.te-dia {
-  background:
-    radial-gradient(60% 45% at 72% 12%, #fff9, #fff0),
-    linear-gradient(160deg, #fff5, #0000 45%, #6b5a4a33), var(--te-dia);
-  box-shadow:
-    inset 0 0 0 max(1px, .009em) #fffa, inset .012em .02em .04em #0005,
-    inset -.02em -.03em .05em #fff9, 0 .03em .1em #0005;
-}
-.te-vidro.te-noite {
-  background:
-    radial-gradient(45% 35% at 78% 96%, #d9b08a55, #0000),
-    radial-gradient(50% 40% at 25% 6%, #fff2, #0000), var(--te-noite);
-  box-shadow:
-    inset 0 0 0 max(1px, .006em) #fff4, inset -.012em -.016em .02em #ffe2b880,
-    inset .01em .014em .02em #fff5, 0 .03em .12em #000a;
-}
+.te-vidro.te-dia { opacity: 1; background: var(--te-botao); box-shadow: inset 0 0 0 1px var(--te-borda), 0 1px 2px #0000001f; transition: background-color .3s, box-shadow .3s; }
+
+/* Vidro do vídeo original (opcional): <button class="toggle-eclipse te-classico"> */
+.te-classico { --te-dia: #d9d2cb; --te-noite: #0e0c0b; }
+.te-classico .te-trilho.te-dia { opacity: calc(1 - var(--n)); background: linear-gradient(100deg, #fff9, #fff3 45%, #fffb 70%, #fff4), var(--te-dia); box-shadow: inset 0 0 0 max(1px, .008em) #fffc, inset 0 .02em .05em #0003, 0 0 0 max(.5px, .004em) #0003; }
+.te-classico .te-trilho.te-noite { display: block; background: linear-gradient(100deg, #fff1, #0000 40%, #fff1), var(--te-noite); box-shadow: inset 0 0 0 max(1px, .006em) #fff6; }
+.te-classico .te-vidro.te-dia { opacity: calc(1 - var(--n)); background: radial-gradient(60% 45% at 72% 12%, #fff9, #fff0), linear-gradient(160deg, #fff5, #0000 45%, #6b5a4a33), var(--te-dia); box-shadow: inset 0 0 0 max(1px, .009em) #fffa, inset .012em .02em .04em #0005, inset -.02em -.03em .05em #fff9, 0 .03em .1em #0005; }
+.te-classico .te-vidro.te-noite { display: block; background: radial-gradient(45% 35% at 78% 96%, #d9b08a55, #0000), radial-gradient(50% 40% at 25% 6%, #fff2, #0000), var(--te-noite); box-shadow: inset 0 0 0 max(1px, .006em) #fff4, inset -.012em -.016em .02em #ffe2b880, inset .01em .014em .02em #fff5, 0 .03em .12em #000a; }
 .toggle-eclipse svg {
   position: absolute; top: 50%; width: var(--te-icone); height: var(--te-icone);
   transform: translate(-50%, -50%); overflow: visible; pointer-events: none;
 }
 .te-botao svg { left: 50%; }
 .te-fantasma { fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.te-fantasma-sol { left: .615em; stroke: #fff; }
+.te-fantasma-sol { left: .615em; stroke: var(--te-tinta); }
 .te-fantasma-lua { left: 1.725em; stroke: var(--te-tinta); }
+.te-classico .te-fantasma-sol { stroke: #fff; }
