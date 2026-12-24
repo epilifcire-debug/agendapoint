@@ -4,10 +4,10 @@
  * - Navegação: sempre rede; sem conexão mostra /offline.html.
  * - Nunca cacheia server functions, APIs, Supabase ou Google (dados dinâmicos/sensíveis).
  */
-const VERSION = "3.0.2";
+const VERSION = "3.0.3";
 const STATIC_CACHE = `ap-static-${VERSION}`;
 const RUNTIME_CACHE = `ap-runtime-${VERSION}`;
-const PRECACHE = ["/offline.html", "/icons/icon-192.png?v=3.0.2", "/icons/icon-512.png?v=3.0.2", "/favicon.png?v=3.0.2", "/favicon.ico?v=3.0.2", "/manifest.webmanifest"];
+const PRECACHE = ["/offline.html", "/icons/icon-192.png?v=3.0.3", "/icons/icon-512.png?v=3.0.3", "/favicon.png?v=3.0.3", "/favicon.ico?v=3.0.3", "/favicon.svg?v=3.0.3", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(PRECACHE)));
