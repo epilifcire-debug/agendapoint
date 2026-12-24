@@ -16,10 +16,10 @@ import { listManagedArtists, createManagedArtist, updateManagedArtist, setManage
 export const Route = createFileRoute("/_authenticated/artistas")({
   component: ArtistsPage,
   head: () => ({ meta: [
-    { title: "Artistas — Agenda Point do Ingresso" },
-    { name: "description", content: "Gerencie os artistas, eventos e páginas públicas da Agenda Point do Ingresso." },
-    { property: "og:title", content: "Artistas — Agenda Point do Ingresso" },
-    { property: "og:description", content: "Gerencie os artistas, eventos e páginas públicas da Agenda Point do Ingresso." },
+    { title: "Artistas — Artistas da Augustus Produções" },
+    { name: "description", content: "Gerencie os artistas, eventos e páginas públicas na plataforma Artistas da Augustus Produções." },
+    { property: "og:title", content: "Artistas — Artistas da Augustus Produções" },
+    { property: "og:description", content: "Gerencie os artistas, eventos e páginas públicas na plataforma Artistas da Augustus Produções." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
 });
@@ -176,7 +176,7 @@ function ArtistsPage() {
           <h2 className="section-title">Como o público vê</h2>
           <div className="pi-stage overflow-hidden rounded-2xl bg-stage text-white">
             {selected?.cover_url && <img src={selected.cover_url} alt="" className="h-28 w-full object-cover" />}
-            <div className="grid gap-2 p-5"><span className="pi-strip !h-2 !w-20" /><span className="text-sm text-[#c9c1dd]">{[form.genre, [form.city, form.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Gênero · Cidade"}</span><p className="poster-title text-[56px] break-words">{form.artist_name || "Nome do artista"}</p></div>
+            <div className="grid gap-2 p-5"><span className="pi-strip !h-2 !w-20" /><span className="text-sm text-white/80">{[form.genre, [form.city, form.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Gênero · Cidade"}</span><p className="poster-title text-[56px] break-words">{form.artist_name || "Nome do artista"}</p></div>
           </div>
           {selected ? <><div className="grid gap-3 sm:grid-cols-3"><UploadField label="Foto do perfil" src={selected.avatar_url} disabled={busy} onFile={file => run(() => upload(file, "avatar"))} /><UploadField label="Capa do computador" src={selected.cover_url} disabled={busy} onFile={file => run(() => upload(file, "cover"))} /><UploadField label="Capa do celular" src={selected.cover_mobile_url} disabled={busy} onFile={file => run(() => upload(file, "cover_mobile"))} /></div><p className="text-xs text-ink-soft">Capa do computador: foto deitada, com 1920 × 800 px ou mais. Capa do celular: foto em pé, com 1080 × 1350 px ou mais. Sem textos por cima. Sem a capa do celular, o celular usa a do computador.</p></> : <p className="text-sm text-ink-soft">Depois de criar o artista você poderá enviar foto e capa.</p>}
           {selected && <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-line bg-sheet px-4 py-3">
@@ -190,7 +190,7 @@ function ArtistsPage() {
         <section className="grid content-start gap-3">
           <h2 className="section-title">Shows de {selected.artist_name}</h2>
           {events.isLoading ? <div className="h-28 animate-pulse rounded-2xl bg-sheet" /> : !events.data?.events.length ? <EmptyState title="Nenhum show cadastrado">Os shows publicados aparecem na página pública do artista.</EmptyState> :
-            <ul className="grid gap-3">{events.data.events.map(item => <li key={item.id}><Ingresso start={item.starts_at} end={item.ends_at} title={item.title} place={[item.venue, [item.city, item.state].filter(Boolean).join(" – ")].filter(Boolean).join(", ")} status={item.status === "cancelled" ? "cancelled" : item.is_published ? "published" : "draft"} accent={accentFor(selected.id)} actions={<>
+            <ul className="aug-stagger grid gap-3">{events.data.events.map(item => <li key={item.id}><Ingresso start={item.starts_at} end={item.ends_at} title={item.title} place={[item.venue, [item.city, item.state].filter(Boolean).join(" – ")].filter(Boolean).join(", ")} status={item.status === "cancelled" ? "cancelled" : item.is_published ? "published" : "draft"} accent={accentFor(selected.id)} actions={<>
               {canEditAgenda && <IconButton label="Editar show" onClick={() => { setEvent(eventForm(item)); setEventId(item.id); }}><Pencil className="h-[18px] w-[18px]" /></IconButton>}
               {item.is_published && selected.status === "published" && <a className="grid h-10 w-10 place-items-center rounded-md text-ink-soft hover:bg-paper hover:text-ink" aria-label={`Abrir página de ${item.title}`} title="Abrir página do show" href={`/artistas/${selected.slug}/eventos/${item.slug}`} target="_blank" rel="noreferrer"><ExternalLink className="h-[18px] w-[18px]" /></a>}
               {canEditAgenda && <IconButton label="Excluir show" disabled={busy} onClick={() => { if (window.confirm(`Excluir o show "${item.title}"? Ele sai da agenda e da página pública.`)) run(async () => { await removeEventFn({ data: { id: item.id } }); if (eventId === item.id) { setEventId(null); setEvent(emptyEvent()); } await refreshEvents(); toast.success("Show excluído."); }); }}><Trash2 className="h-[18px] w-[18px]" /></IconButton>}

@@ -2,20 +2,23 @@
 @source "../src";
 @import "tw-animate-css";
 @import "@fontsource-variable/onest";
-@import "@fontsource-variable/big-shoulders-display";
+@import "@fontsource-variable/unbounded";
+@import "./lib/efeitos/toggle-eclipse.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Agenda Point do Ingresso — design system "Point do Ingresso"
- * Cores do logo: tinta #1E0B3F, violeta da estrela, turquesa, laranja e rosa dos pontos.
- * Tipos: Big Shoulders Display (cartaz: datas, nomes, títulos) + Onest (interface).
- * Elemento memorável: o ingresso (.pi-ticket). O resto da interface fica quieto.
+ * Artistas da Augustus Produções — identidade da Augustus (logo branca sobre degradê vermelho → azul).
+ * Cores: vermelho #E20B1D, azul #1A4FE5 (ação), branco; neutros frios.
+ * Tipos: Unbounded (títulos, datas, nomes) + Onest (interface).
+ * Elemento memorável: a fita da logo (desenhada no login, nas telas de erro e no aviso de atualização)
+ * e o cartão do show no formato da logo (cantos redondos, canto superior direito reto). O resto fica quieto.
+ * Nomes dos tokens mantidos da versão anterior: violet = azul de ação, pink = vermelho, teal = verde, orange = âmbar.
  */
 
 @theme inline {
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 16px;
   --radius-2xl: 16px;
@@ -55,7 +58,7 @@
   --color-pink: var(--pink);
   --color-pink-ink: var(--pink-ink);
 
-  --font-poster: "Big Shoulders Display Variable", "Arial Narrow", sans-serif;
+  --font-poster: "Unbounded Variable", "Arial Black", sans-serif;
   --font-sans: "Onest Variable", system-ui, sans-serif;
   --font-display: var(--font-poster);
 
@@ -68,41 +71,47 @@
 }
 
 :root {
-  --radius: 10px;
-  --ink: #1e0b3f;
-  --ink-soft: #5b5470;
-  --paper: #f4f3f7;
+  --radius: 12px;
+  --cut: 20px 4px 20px 20px; /* formato da logo */
+  --cut-sm: 12px 3px 12px 12px;
+  --grad: linear-gradient(90deg, #e20b1d, #1a4fe5);
+  --brand-red: #e20b1d;
+  --brand-blue: #1a4fe5;
+  --ink: #14141a;
+  --ink-soft: #5f6070;
+  --paper: #f4f5f8;
   --sheet: #ffffff;
-  --line: #e2dfea;
-  --violet: #5b21d6;
-  --action: #1e0b3f;
+  --line: #e1e3ea;
+  --violet: #1a4fe5;
+  --action: #1a4fe5;
   --action-ink: #ffffff;
-  --teal: #12a58c;
-  --teal-ink: #0a6e5d;
-  --orange: #f7860f;
-  --orange-ink: #9a4b06;
-  --pink: #e8246e;
-  --pink-ink: #ad1150;
-  --stage: #140a2c;
-  --lift: 0 1px 2px rgba(30, 11, 63, 0.06);
+  --teal: #1f9d62;
+  --teal-ink: #18794e;
+  --orange: #e08a12;
+  --orange-ink: #9a5600;
+  --pink: #e20b1d;
+  --pink-ink: #b5091a;
+  --stage: #0c0d12;
+  --lift: 0 1px 2px rgba(20, 20, 26, 0.06);
 }
 
 .dark {
-  --ink: #f3f0fa;
-  --ink-soft: #b9b2cc;
-  --paper: #110a22;
-  --sheet: #1b1230;
-  --line: #2f2547;
-  --violet: #a27bff;
-  --action: #a27bff;
-  --action-ink: #110a22;
-  --teal: #2cc3a6;
-  --teal-ink: #5fdcc2;
-  --orange: #ff9e3d;
-  --orange-ink: #ffb869;
-  --pink: #ff4d8d;
-  --pink-ink: #ff86b0;
-  --stage: #0b0617;
+  --grad: linear-gradient(90deg, #c80a1a, #1a45cc);
+  --ink: #f2f3f7;
+  --ink-soft: #a4a7b8;
+  --paper: #0c0d12;
+  --sheet: #16171f;
+  --line: #2a2c38;
+  --violet: #6e95ff;
+  --action: #3d6bf0;
+  --action-ink: #ffffff;
+  --teal: #2fbf7d;
+  --teal-ink: #43c98e;
+  --orange: #f2a541;
+  --orange-ink: #f2a541;
+  --pink: #ff4655;
+  --pink-ink: #ff7a85;
+  --stage: #08090d;
   --lift: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
@@ -127,16 +136,16 @@
 /* ---------- Tipografia ---------- */
 @utility page-title {
   font-family: var(--font-poster);
-  font-size: clamp(2.125rem, 1.8rem + 1vw, 2.5rem);
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.005em;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
 }
 @utility poster-title {
   font-family: var(--font-poster);
   font-weight: 700;
-  line-height: 0.9;
-  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: -0.015em;
 }
 @utility section-title {
   font-family: var(--font-sans);
@@ -150,7 +159,7 @@
 
 /* ---------- Superfícies ---------- */
 @utility panel {
-  border-radius: 10px;
+  border-radius: 20px 4px 20px 20px;
   border: 1px solid var(--line);
   background-color: var(--sheet);
 }
@@ -165,36 +174,55 @@
   .pi-status--cancelled { color: var(--pink-ink); }
   .pi-status--hidden { color: var(--ink-soft); }
 
-  /* Ingresso */
-  .pi-ticket { --notch-bg: var(--paper); position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); background: var(--sheet); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--lift); color: var(--ink); }
+  /* Ingresso: agora o cartão do show no formato da logo; o canhoto leva o degradê da marca */
+  .pi-ticket { --notch-bg: var(--paper); position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); background: var(--sheet); border: 1.5px solid var(--line); border-radius: var(--cut); box-shadow: var(--lift); color: var(--ink); overflow: hidden; transition: border-color .2s, transform .2s; }
   a.pi-ticket:hover, .pi-ticket[data-clickable]:hover { border-color: var(--ink-soft); }
-  .pi-ticket__stub { display: grid; place-content: center; text-align: center; padding: 16px 8px; border-right: 2px dashed var(--line); position: relative; }
-  .pi-ticket__stub::before, .pi-ticket__stub::after { content: ""; position: absolute; right: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--notch-bg); border: 1px solid var(--line); }
-  .pi-ticket__stub::before { top: -10px; clip-path: inset(50% 0 0 0); }
-  .pi-ticket__stub::after { bottom: -10px; clip-path: inset(0 0 50% 0); }
-  .pi-ticket__day { font: 700 44px/0.9 var(--font-poster); font-variant-numeric: tabular-nums; }
-  .pi-ticket__month { font: 600 14px/1 var(--font-poster); letter-spacing: 0.04em; text-transform: uppercase; margin-top: 4px; }
-  .pi-ticket__weekday { font-size: 12px; line-height: 1.4; color: var(--ink-soft); margin-top: 6px; }
-  .pi-ticket__body { padding: 16px 24px; display: grid; gap: 6px; align-content: center; min-width: 0; }
-  .pi-ticket__title { font: 600 26px/1.05 var(--font-poster); overflow-wrap: anywhere; }
-  .pi-ticket[data-accent="pink"] .pi-ticket__stub { color: var(--pink-ink); }
-  .pi-ticket[data-accent="teal"] .pi-ticket__stub { color: var(--teal-ink); }
-  .pi-ticket[data-accent="orange"] .pi-ticket__stub { color: var(--orange-ink); }
-  .pi-ticket[data-accent="violet"] .pi-ticket__stub { color: var(--violet); }
+  .pi-ticket__stub { display: grid; place-content: center; text-align: center; padding: 14px 6px; background: var(--grad); color: #fff; }
+  .pi-ticket[data-status="cancelled"] .pi-ticket__stub { background: var(--ink-soft); }
+  .pi-ticket__day { font: 700 30px/1 var(--font-poster); font-variant-numeric: tabular-nums; }
+  .pi-ticket__month { font: 600 12px/1 var(--font-sans); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 6px; }
+  .pi-ticket__weekday { font-size: 12px; line-height: 1.4; opacity: .85; margin-top: 4px; }
+  .pi-ticket__body { padding: 14px 20px; display: grid; gap: 6px; align-content: center; min-width: 0; }
+  .pi-ticket__title { font: 600 17px/1.2 var(--font-poster); overflow-wrap: anywhere; }
+  .pi-ticket[data-status="cancelled"] .pi-ticket__title { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--ink-soft); }
   @media (max-width: 480px) {
-    .pi-ticket { grid-template-columns: 76px minmax(0, 1fr); }
-    .pi-ticket__day { font-size: 38px; }
-    .pi-ticket__body { padding: 12px 16px; }
-    .pi-ticket__title { font-size: 22px; }
+    .pi-ticket { grid-template-columns: 72px minmax(0, 1fr); }
+    .pi-ticket__day { font-size: 26px; }
+    .pi-ticket__body { padding: 12px 14px; }
+    .pi-ticket__title { font-size: 16px; }
   }
 
-  /* Cartaz (página pública) */
-  .pi-stage { --paper: var(--stage); --sheet: #1b1230; --ink: #f3f0fa; --ink-soft: #c9c1dd; --line: #2f2547; --violet: #a27bff; --action: #ffffff; --action-ink: #1e0b3f; color-scheme: dark; }
-  .pi-strip { display: block; width: 120px; height: 10px; background: var(--pink); }
-  .pi-ghost { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; font-size: 14px; font-weight: 500; color: #fff; }
-  .pi-ghost:hover { background: rgba(255, 255, 255, 0.08); }
+  /* Cartaz (página pública, início, erros): o degradê da Augustus */
+  .pi-stage { background-color: var(--brand-blue); background-image: var(--grad); --paper: var(--stage); --sheet: #16171f; --ink: #f2f3f7; --ink-soft: rgba(255,255,255,.82); --line: rgba(255,255,255,.22); --violet: #fff; --action: #ffffff; --action-ink: #14141a; color-scheme: dark; }
+  .pi-strip { display: block; width: 96px; height: 6px; border-radius: 3px; background: #fff; }
+  .pi-ghost { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: var(--cut-sm); font-size: 14px; font-weight: 500; color: #fff; }
+  .pi-ghost:hover { background: rgba(255, 255, 255, 0.12); }
   .pi-duotone { filter: grayscale(1) contrast(1.05); mix-blend-mode: luminosity; }
+
+  /* Fita da logo */
+  .aug-logo path { fill: none; stroke: currentColor; stroke-width: 21; stroke-miterlimit: 4; }
+  .aug-logo polygon { fill: currentColor; }
+  .aug-draw path { stroke-dasharray: 1620; stroke-dashoffset: 1620; animation: aug-draw 1.4s cubic-bezier(.65,0,.35,1) .15s forwards; }
+  .aug-draw polygon { opacity: 0; animation: aug-in .3s ease 1.3s forwards; }
+  .aug-cut path { stroke-dasharray: 1620; stroke-dashoffset: 1620; animation: aug-cut 1.6s cubic-bezier(.65,0,.35,1) .2s forwards; }
+  .aug-cut polygon { opacity: 0; }
+  .aug-mark { display: grid; place-items: center; flex: none; background: var(--grad); color: #fff; border-radius: 12px 3px 12px 12px; }
+
+  /* Entrada das telas: título sobe de dentro de uma máscara e a lista entra em sequência */
+  .aug-mask { display: block; overflow: hidden; padding-bottom: .08em; }
+  .aug-mask > span { display: block; animation: aug-up .7s cubic-bezier(.2,.8,.2,1) both; }
+  .aug-stagger > * { animation: aug-rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  .aug-stagger > *:nth-child(2) { animation-delay: 45ms; } .aug-stagger > *:nth-child(3) { animation-delay: 90ms; }
+  .aug-stagger > *:nth-child(4) { animation-delay: 135ms; } .aug-stagger > *:nth-child(5) { animation-delay: 180ms; }
+  .aug-stagger > *:nth-child(n+6) { animation-delay: 220ms; }
+  .toggle-eclipse { --te-altura: 34px; --te-ouro: #ff6b78; --te-foco: var(--violet); --te-noite: #0d0e16; --te-dia: #d8dbe6; }
 }
+
+@keyframes aug-draw { to { stroke-dashoffset: 0; } }
+@keyframes aug-cut { to { stroke-dashoffset: 615; } }
+@keyframes aug-in { to { opacity: 1; } }
+@keyframes aug-up { from { transform: translateY(105%); } }
+@keyframes aug-rise { from { opacity: 0; transform: translateY(10px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

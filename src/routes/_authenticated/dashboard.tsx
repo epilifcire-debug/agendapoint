@@ -26,10 +26,10 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
   head: () => ({
     meta: [
-      { title: "Painel — Agenda Point do Ingresso" },
-      { name: "description", content: "Painel do artista na Agenda Point do Ingresso: agenda, integrações e resumo." },
-       { property: "og:title", content: "Painel — Agenda Point do Ingresso" },
-       { property: "og:description", content: "Acompanhe artistas e agendas na Agenda Point do Ingresso." },
+      { title: "Painel — Artistas da Augustus Produções" },
+      { name: "description", content: "Painel do artista na plataforma Artistas da Augustus Produções: agenda, integrações e resumo." },
+       { property: "og:title", content: "Painel — Artistas da Augustus Produções" },
+       { property: "og:description", content: "Acompanhe artistas e agendas na plataforma Artistas da Augustus Produções." },
        { property: "og:type", content: "website" },
        { name: "twitter:card", content: "summary" },
     ],
@@ -146,7 +146,7 @@ function ArtistDashboard() {
         <StatCard label="Cidade" value={profile.data?.city || "Não informada"} />
       </div>
       {!GOOGLE_ENABLED && (
-        <p className="panel px-5 py-4 text-sm text-ink-soft">Os shows da sua agenda são cadastrados pelo administrador do Point do Ingresso. Mantenha seu perfil atualizado para a página pública.</p>
+        <p className="panel px-5 py-4 text-sm text-ink-soft">Os shows da sua agenda são cadastrados pelo administrador da Augustus Produções. Mantenha seu perfil atualizado para a página pública.</p>
       )}
       {GOOGLE_ENABLED && connected.data?.needsReconnect && (
         <p role="status" className="rounded-[10px] border border-orange/40 bg-sheet px-4 py-3 text-sm">
@@ -196,7 +196,7 @@ function ArtistDashboard() {
               className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
             />
             <span>
-              Ao conectar o Google Calendar, a Agenda Point do Ingresso acessará os dados necessários do calendário principal para sincronizar e divulgar os eventos definidos como shows. Você poderá desconectar a integração a qualquer momento. Li os{" "}
+              Ao conectar o Google Calendar, a plataforma Artistas da Augustus Produções acessará os dados necessários do calendário principal para sincronizar e divulgar os eventos definidos como shows. Você poderá desconectar a integração a qualquer momento. Li os{" "}
               <Link to="/termos" className="font-semibold text-primary underline">Termos</Link>{" "}
               e a{" "}
               <Link to="/privacidade" className="font-semibold text-primary underline">Política de Privacidade</Link>.

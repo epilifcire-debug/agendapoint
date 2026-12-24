@@ -36,7 +36,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex h-12 items-center rounded-md bg-white px-5 font-medium text-[#1e0b3f] hover:bg-[#f3f0fa]"
+            className="inline-flex h-12 items-center rounded-[12px_3px_12px_12px] bg-white px-5 font-medium text-[#14141a] hover:bg-white/90"
           >
             Tentar novamente
           </button>
@@ -52,26 +52,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#f4f3f7" },
+      { name: "theme-color", content: "#f4f5f8" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { name: "apple-mobile-web-app-title", content: "Agenda Point" },
-      { name: "application-name", content: "Agenda Point" },
-      { title: "Agenda Point do Ingresso — Plataforma de agenda de artistas" },
+      { name: "apple-mobile-web-app-title", content: "Artistas Augustus" },
+      { name: "application-name", content: "Artistas Augustus" },
+      { title: "Artistas da Augustus Produções — Plataforma de agenda de artistas" },
       {
         name: "description",
         content:
           "Plataforma de gerenciamento e divulgação de agendas de artistas. Artistas, bandas, DJs e produtores organizam e disponibilizam publicamente suas agendas de shows e eventos, com informações profissionais, contatos e links para redes sociais.",
       },
-      { property: "og:title", content: "Agenda Point do Ingresso — Plataforma de agenda de artistas" },
+      { property: "og:title", content: "Artistas da Augustus Produções — Plataforma de agenda de artistas" },
       {
         property: "og:description",
         content:
           "Plataforma de gerenciamento e divulgação de agendas de artistas. Artistas, bandas, DJs e produtores organizam e disponibilizam publicamente suas agendas de shows e eventos.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "Agenda Point do Ingresso" },
+      { property: "og:site_name", content: "Artistas da Augustus Produções" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [

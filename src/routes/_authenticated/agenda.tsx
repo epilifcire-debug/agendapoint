@@ -18,10 +18,10 @@ export const Route = createFileRoute("/_authenticated/agenda")({
   component: AgendaPage,
   head: () => ({
     meta: [
-      { title: "Agenda dos artistas — Agenda Point do Ingresso" },
-      { name: "description", content: "Painel administrativo da Agenda Point do Ingresso: veja a agenda dos artistas por mês." },
-       { property: "og:title", content: "Agenda dos artistas — Agenda Point do Ingresso" },
-       { property: "og:description", content: "Consulte a agenda dos artistas por mês na Agenda Point do Ingresso." },
+      { title: "Agenda dos artistas — Artistas da Augustus Produções" },
+      { name: "description", content: "Painel administrativo da plataforma Artistas da Augustus Produções: veja a agenda dos artistas por mês." },
+       { property: "og:title", content: "Agenda dos artistas — Artistas da Augustus Produções" },
+       { property: "og:description", content: "Consulte a agenda dos artistas por mês na plataforma Artistas da Augustus Produções." },
        { property: "og:type", content: "website" },
        { name: "twitter:card", content: "summary" },
     ],
@@ -228,8 +228,8 @@ function AgendaPage() {
       ) : (
         groups.map((g) => (
           <section key={g.key} className="mb-6">
-            <h2 className="mb-3 flex items-center gap-3 font-poster text-[22px] font-semibold uppercase after:h-px after:flex-1 after:bg-line">{g.label}</h2>
-            <ul className="grid gap-3">
+            <h2 className="mb-3 flex items-center gap-3 font-poster text-[17px] font-semibold first-letter:uppercase after:h-0.5 after:flex-1 after:rounded after:bg-[image:var(--grad)] after:opacity-60">{g.label}</h2>
+            <ul className="aug-stagger grid gap-3">
               {g.items.map((e) => (
                 <li key={e.id}>
                   <Ingresso
@@ -258,7 +258,7 @@ function AgendaPage() {
 
       <Dialog.Root open={shareOpen} onOpenChange={setShareOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#110a22]/50" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0c0d12]/50" />
           <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[460px] animate-drawer flex-col border-l border-line bg-sheet text-ink outline-none">
             <header className="flex items-start justify-between gap-3 border-b border-line py-3 pr-3 pl-5">
               <div>

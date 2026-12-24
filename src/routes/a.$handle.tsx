@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { CalendarDays, MapPin, Sparkles } from "lucide-react";
 import { getPublicAgenda, type PublicEvent } from "@/lib/publicAgenda.functions";
-import logoUrl from "@/assets/point-do-ingresso-logo.png";
+import logoUrl from "@/assets/augustus-selo.png";
 import { socialLinks } from "@/lib/share";
 import { getManagedSlugForLegacyHandle } from "@/lib/managedPublic.functions";
 
@@ -15,10 +15,10 @@ export const Route = createFileRoute("/a/$handle")({
   },
   head: ({ loaderData }) => {
     const name = loaderData?.profile?.artist_name ?? "Agenda do artista";
-    const desc = `Confira as próximas datas e shows de ${name} na Agenda Point do Ingresso.`;
+    const desc = `Confira as próximas datas e shows de ${name} na plataforma Artistas da Augustus Produções.`;
     return {
       meta: [
-        { title: `${name} — Próximos shows | Agenda Point do Ingresso` },
+        { title: `${name} — Próximos shows | Artistas da Augustus Produções` },
         { name: "description", content: desc },
         { property: "og:title", content: `${name} — Próximos shows` },
         { property: "og:description", content: desc },
@@ -216,7 +216,7 @@ function PublicAgendaPage() {
         </div>
 
         <footer className="mt-12 flex items-center justify-center gap-2 text-sm text-ink-soft">
-          <Sparkles className="h-4 w-4 text-accent" /> Powered by Agenda Point do Ingresso
+          <Sparkles className="h-4 w-4 text-accent" /> Powered by Artistas da Augustus Produções
         </footer>
       </main>
       </div>

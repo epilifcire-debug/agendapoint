@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
-import { BrandMark, EfcsysSignature, logoUrl } from "@/components/brand";
+import { AugLogo, EfcsysSignature, LogoMark, ThemeToggle } from "@/components/brand";
+import { fita } from "@/lib/fita";
 import { GOOGLE_ENABLED } from "@/lib/features";
 import { supabase } from "@/integrations/supabase/client";
 import { LOGIN_DOMAIN, loginEmail } from "@/lib/login";
@@ -12,14 +13,14 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
   head: () => ({
     meta: [
-      { title: "Entrar — Agenda Point do Ingresso" },
+      { title: "Entrar — Artistas da Augustus Produções" },
       {
         name: "description",
         content:
-          "Acesse sua conta administrativa na Agenda Point do Ingresso para gerenciar artistas e agendas.",
+          "Acesse sua conta administrativa na plataforma Artistas da Augustus Produções para gerenciar artistas e agendas.",
       },
-      { property: "og:title", content: "Entrar — Agenda Point do Ingresso" },
-      { property: "og:description", content: "Acesse sua conta administrativa na Agenda Point do Ingresso." },
+      { property: "og:title", content: "Entrar — Artistas da Augustus Produções" },
+      { property: "og:description", content: "Acesse sua conta administrativa na plataforma Artistas da Augustus Produções." },
       { property: "og:url", content: "https://agenda.efcsys.com/login" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -56,7 +57,8 @@ function LoginPage() {
         }
       }
       if (error) throw new Error(/invalid login credentials/i.test(error.message) ? "Usuário ou senha incorretos. Confira e tente de novo." : error.message);
-      navigate({ to: "/dashboard", replace: true });
+      // a fita cobre a tela, o painel carrega por baixo e ela recua já no painel
+      await fita(() => navigate({ to: "/dashboard", replace: true }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao autenticar");
     } finally {
@@ -81,56 +83,65 @@ function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh bg-paper lg:grid-cols-2">
-      <aside className="pi-stage hidden flex-col gap-5 bg-stage p-10 text-white lg:flex">
-        <span className="flex items-center gap-2.5">
-          <img src={logoUrl} alt="" className="h-10 w-10 rounded-full bg-white" />
-          <span className="text-sm font-medium">Point do Ingresso</span>
+    <div className="grid min-h-dvh bg-paper lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <aside className="pi-stage relative hidden flex-col overflow-hidden p-10 text-white lg:flex">
+        <AugLogo draw className="pointer-events-none absolute -right-[14%] -bottom-[16%] w-[92%] text-white opacity-[0.18]" />
+        <span className="relative flex items-center gap-2.5">
+          <LogoMark inverse />
+          <span className="leading-tight"><span className="block font-poster text-[15px] font-semibold">Artistas</span><span className="block text-xs text-white/80">Augustus Produções</span></span>
         </span>
-        <span className="pi-strip mt-auto" />
-        <h1 className="poster-title text-[88px]">Agenda de artistas</h1>
-        <p className="text-[#c9c1dd]">Gestão dos eventos e página pública para o fã.</p>
-        <div className="mt-6 [&_.tabular]:text-white/50"><EfcsysSignature version className="text-white/60 hover:text-white" /></div>
+        <h1 className="poster-title relative mt-auto text-[84px]"><span className="aug-mask"><span>Artistas</span></span></h1>
+        <p className="relative mt-3 max-w-[30ch] text-lg text-white/90">A agenda de shows dos artistas da Augustus Produções, num lugar só.</p>
+        <div className="relative mt-7 [&_.tabular]:text-white/70"><EfcsysSignature version className="text-white/80 hover:text-white" /></div>
       </aside>
 
-      <main className="pt-safe flex flex-col px-5 py-5 sm:px-10">
+      <main className="pt-safe flex flex-col px-5 py-4 sm:px-10">
         <div className="flex items-center justify-between">
-          <Link to="/" className="inline-flex h-10 items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft className="h-4 w-4" /> Início</Link>
-          <BrandMark className="lg:hidden" compact />
+          <Link to="/" className="inline-flex h-11 items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft className="h-4 w-4" /> Início</Link>
+          <ThemeToggle />
         </div>
-        <div className="mx-auto grid w-full max-w-[360px] flex-1 content-center gap-4 py-10">
-          <h2 className="page-title">Entrar</h2>
-          {GOOGLE_ENABLED && <>
-            <button type="button" onClick={handleGoogle} disabled={loading} className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-md border border-line bg-sheet text-sm font-medium hover:border-ink-soft disabled:opacity-60">
-              <GoogleIcon /> Entrar com Google
-            </button>
-            <p className="text-center text-xs text-ink-soft">ou com e-mail</p>
-          </>}
-          <form className="grid gap-4" onSubmit={handleEmailSubmit}>
-            <Field label="Usuário ou e-mail">
-              <input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" required value={form.login} onChange={(e) => setForm((f) => ({ ...f, login: e.target.value }))} className="h-11 w-full rounded-md border border-line bg-sheet px-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20" />
-            </Field>
-            <Field label="Senha">
-              <div className="relative">
-                <input type={showPassword ? "text" : "password"} autoComplete="current-password" required minLength={6} value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} className="h-11 w-full rounded-md border border-line bg-sheet pr-12 pl-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20" />
-                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute top-1/2 right-1 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-ink-soft hover:bg-paper hover:text-ink" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </Field>
-            <button type="submit" disabled={loading} className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground hover:bg-violet disabled:opacity-60">
-              {loading ? "Entrando…" : "Entrar"}
-            </button>
-          </form>
-          <p className="text-center text-xs leading-relaxed text-ink-soft">
-            Ao entrar você concorda com os <Link to="/termos" className="text-ink underline-offset-4 hover:underline">Termos</Link> e a <Link to="/privacidade" className="text-ink underline-offset-4 hover:underline">Política de Privacidade</Link>.
-          </p>
+        <div className="mx-auto grid w-full max-w-[400px] flex-1 content-center gap-4 py-8">
+          <div className="mb-2 lg:hidden">
+            <LogoMark size={84} draw />
+            <h1 className="poster-title mt-4 text-[38px]"><span className="aug-mask"><span>Artistas</span></span></h1>
+            <p className="text-ink-soft">Augustus Produções</p>
+          </div>
+          <section className="panel grid gap-4 p-6 sm:p-7">
+            <h2 className="font-poster text-[22px] font-semibold">Entrar</h2>
+            {GOOGLE_ENABLED && <>
+              <button type="button" onClick={handleGoogle} disabled={loading} className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px_3px_12px_12px] border-[1.5px] border-line bg-sheet text-sm font-medium hover:border-ink-soft disabled:opacity-60">
+                <GoogleIcon /> Entrar com Google
+              </button>
+              <p className="text-center text-xs text-ink-soft">ou com e-mail</p>
+            </>}
+            <form className="grid gap-4" onSubmit={handleEmailSubmit}>
+              <Field label="Usuário ou e-mail">
+                <input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" required value={form.login} onChange={(e) => setForm((f) => ({ ...f, login: e.target.value }))} className={inputCls} />
+              </Field>
+              <Field label="Senha">
+                <div className="relative">
+                  <input type={showPassword ? "text" : "password"} autoComplete="current-password" required minLength={6} value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} className={`${inputCls} pr-12`} />
+                  <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute top-1/2 right-1 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-ink-soft hover:bg-paper hover:text-ink" aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </Field>
+              <button type="submit" disabled={loading} className="inline-flex h-12 w-full items-center justify-center rounded-[12px_3px_12px_12px] bg-primary text-[15px] font-semibold text-primary-foreground transition hover:brightness-110 active:scale-[.98] disabled:opacity-60">
+                {loading ? "Entrando…" : "Entrar"}
+              </button>
+            </form>
+            <p className="text-center text-xs leading-relaxed text-ink-soft">
+              Ao entrar você concorda com os <Link to="/termos" className="font-medium text-violet underline-offset-4 hover:underline">Termos</Link> e a <Link to="/privacidade" className="font-medium text-violet underline-offset-4 hover:underline">Política de Privacidade</Link>.
+            </p>
+          </section>
         </div>
-        <div className="mx-auto lg:hidden"><EfcsysSignature version /></div>
+        <div className="mx-auto pb-2 lg:hidden"><EfcsysSignature version /></div>
       </main>
     </div>
   );
 }
+
+const inputCls = "h-12 w-full rounded-[12px_3px_12px_12px] border-[1.5px] border-line bg-sheet px-3.5 text-base outline-none transition focus:border-violet focus:ring-4 focus:ring-violet/15";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/artistas/$slug")({
     const description = artist?.bio?.slice(0, 180) || `Confira a agenda de shows de ${name}.`;
     const image = artist?.cover_url || artist?.avatar_url;
     return { meta: [
-      { title: `${name} — Agenda Point do Ingresso` },
+      { title: `${name} — Artistas da Augustus Produções` },
       { name: "description", content: description },
       { property: "og:title", content: `${name} — Agenda de shows` },
       { property: "og:description", content: description },

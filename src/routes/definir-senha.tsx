@@ -7,10 +7,10 @@ import { BrandMark } from "@/components/brand";
 export const Route = createFileRoute("/definir-senha")({
   component: SetPasswordPage,
   head: () => ({ meta: [
-    { title: "Definir senha — Agenda Point do Ingresso" },
-    { name: "description", content: "Defina sua senha para acessar a Agenda Point do Ingresso." },
-    { property: "og:title", content: "Definir senha — Agenda Point do Ingresso" },
-    { property: "og:description", content: "Ative seu acesso à Agenda Point do Ingresso." },
+    { title: "Definir senha — Artistas da Augustus Produções" },
+    { name: "description", content: "Defina sua senha para acessar a plataforma Artistas da Augustus Produções." },
+    { property: "og:title", content: "Definir senha — Artistas da Augustus Produções" },
+    { property: "og:description", content: "Ative seu acesso à Artistas da Augustus Produções." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

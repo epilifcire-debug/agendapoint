@@ -5,10 +5,10 @@ export const Route = createFileRoute("/termos")({
   component: TermsPage,
   head: () => ({
     meta: [
-      { title: "Termos de Serviço — Agenda Point do Ingresso" },
-      { name: "description", content: "Regras de uso da Agenda Point do Ingresso: painel interno de gerenciamento mantido pela Point do Ingresso e páginas públicas de artistas." },
-      { property: "og:title", content: "Termos de Serviço — Agenda Point do Ingresso" },
-      { property: "og:description", content: "Conheça as regras de uso da Agenda Point do Ingresso." },
+      { title: "Termos de Serviço — Artistas da Augustus Produções" },
+      { name: "description", content: "Regras de uso da plataforma Artistas da Augustus Produções: painel interno de gerenciamento mantido pela Augustus Produções e páginas públicas de artistas." },
+      { property: "og:title", content: "Termos de Serviço — Artistas da Augustus Produções" },
+      { property: "og:description", content: "Conheça as regras de uso da plataforma Artistas da Augustus Produções." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://agenda.efcsys.com/termos" },
       { name: "twitter:card", content: "summary" },
@@ -22,8 +22,8 @@ const sections: LegalSection[] = [
     id: "identificacao",
     title: "Identificação e aceitação",
     content: <>
-      <p>A <strong>Agenda Point do Ingresso</strong> é uma plataforma de gerenciamento das agendas de artistas da empresa, desenvolvida e mantida pela <strong>EFCSYS</strong>. O painel de administração é de uso interno da empresa, destinado ao controle e gerenciamento dos eventos dos artistas; a única área aberta ao público são as páginas públicas dos artistas e seus eventos.</p>
-      <p>Ao criar uma conta, o usuário declara que leu e aceitou estes Termos e a Política de Privacidade. A razão social da responsável é <strong>Point do Ingresso</strong>; o CNPJ, o endereço e demais dados empresariais serão incluídos neste documento quando confirmados, sem alteração das obrigações aqui assumidas.</p>
+      <p>A plataforma <strong>Artistas da Augustus Produções</strong> faz o gerenciamento das agendas de artistas da empresa, desenvolvida e mantida pela <strong>EFCSYS</strong>. O painel de administração é de uso interno da empresa, destinado ao controle e gerenciamento dos eventos dos artistas; a única área aberta ao público são as páginas públicas dos artistas e seus eventos.</p>
+      <p>Ao criar uma conta, o usuário declara que leu e aceitou estes Termos e a Política de Privacidade. A razão social da responsável é <strong>Augustus Produções</strong>; o CNPJ, o endereço e demais dados empresariais serão incluídos neste documento quando confirmados, sem alteração das obrigações aqui assumidas.</p>
     </>,
   },
   {
@@ -31,7 +31,7 @@ const sections: LegalSection[] = [
     title: "Descrição do serviço",
     content: <>
       <p>Artistas, bandas, DJs, humoristas, produtores e outros profissionais criam e administram uma página pública com nome artístico, biografia, imagens, cidade, gênero, contatos profissionais, redes sociais e agenda de shows.</p>
-      <p>O acesso ao painel é interno e restrito a administradores autorizados pela Point do Ingresso. Através dele, a empresa cria e gerencia os perfis dos artistas, cadastra e acompanha a agenda de apresentações, conecta o Google Calendar quando necessário, compartilha agendas por link e, quando disponível na interface, por QR Code. Visitantes podem consultar as páginas públicas dos artistas e dos eventos sem criar conta.</p>
+      <p>O acesso ao painel é interno e restrito a administradores autorizados pela Augustus Produções. Através dele, a empresa cria e gerencia os perfis dos artistas, cadastra e acompanha a agenda de apresentações, conecta o Google Calendar quando necessário, compartilha agendas por link e, quando disponível na interface, por QR Code. Visitantes podem consultar as páginas públicas dos artistas e dos eventos sem criar conta.</p>
     </>,
   },
   {
@@ -60,7 +60,7 @@ const sections: LegalSection[] = [
     title: "Integração com o Google Calendar",
     content: <>
       <p>A conexão é opcional e ocorre mediante autorização explícita do usuário. Atualmente, a integração usa o calendário principal e solicita permissão para listar, criar, editar e excluir eventos, exclusivamente para organizar e divulgar a agenda.</p>
-      <p>Eventos sincronizados podem ser exibidos publicamente. Por isso, o usuário deve manter nesse calendário apenas os eventos que pretende tratar como shows na plataforma. A Agenda Point do Ingresso não autoriza administradores a acessar calendários particulares de outros usuários.</p>
+      <p>Eventos sincronizados podem ser exibidos publicamente. Por isso, o usuário deve manter nesse calendário apenas os eventos que pretende tratar como shows na plataforma. A Artistas da Augustus Produções não autoriza administradores a acessar calendários particulares de outros usuários.</p>
       <p>A integração pode ser desconectada nas configurações. A revogação interrompe novos acessos e sincronizações; a confirmação de desconexão só ocorre após a revogação remota ser concluída.</p>
     </>,
   },
@@ -90,7 +90,7 @@ const sections: LegalSection[] = [
     id: "moderacao",
     title: "Moderação e proteção do serviço",
     content: <>
-      <p>A Point do Ingresso poderá aprovar ou recusar cadastros, suspender páginas, remover conteúdo denunciado, arquivar contas inativas, bloquear riscos e preservar registros quando necessário à segurança, ao cumprimento legal ou à defesa de direitos.</p>
+      <p>A Augustus Produções poderá aprovar ou recusar cadastros, suspender páginas, remover conteúdo denunciado, arquivar contas inativas, bloquear riscos e preservar registros quando necessário à segurança, ao cumprimento legal ou à defesa de direitos.</p>
       <p>Sempre que possível e permitido, o usuário será informado sobre medidas relevantes e poderá entrar em contato para esclarecimentos.</p>
     </>,
   },
@@ -120,7 +120,7 @@ const sections: LegalSection[] = [
     title: "Limitação de responsabilidade",
     content: <>
       <p>O artista responde pelos dados e eventos que cadastra ou sincroniza. A plataforma não garante realização, cancelamento, alteração, qualidade ou segurança de shows divulgados. Visitantes devem confirmar detalhes nos canais oficiais do artista.</p>
-      <p>Na medida permitida por lei, a Point do Ingresso não responde por falhas causadas por terceiros, internet, Google ou uso indevido pelo usuário. Nada nestes Termos exclui direitos assegurados pela legislação brasileira.</p>
+      <p>Na medida permitida por lei, a Augustus Produções não responde por falhas causadas por terceiros, internet, Google ou uso indevido pelo usuário. Nada nestes Termos exclui direitos assegurados pela legislação brasileira.</p>
     </>,
   },
   {
@@ -139,5 +139,5 @@ const sections: LegalSection[] = [
 ];
 
 function TermsPage() {
-  return <LegalPage title="Termos de Serviço" intro="Leia as regras aplicáveis ao uso da Agenda Point do Ingresso: painel interno de gerenciamento da empresa, páginas públicas dos artistas e integração opcional com o Google Calendar." sections={sections} />;
+  return <LegalPage title="Termos de Serviço" intro="Leia as regras aplicáveis ao uso da plataforma Artistas da Augustus Produções: painel interno de gerenciamento da empresa, páginas públicas dos artistas e integração opcional com o Google Calendar." sections={sections} />;
 }

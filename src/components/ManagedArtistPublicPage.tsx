@@ -94,14 +94,14 @@ export function ManagedArtistPublicPage({ artist, events, media }: { artist: Pub
         {photo && <HeroPhoto desktop={desktopPhoto} mobile={mobilePhoto} alt={`Foto de ${artist.artist_name}`} />}
         <div className={`pt-safe mx-auto flex w-full flex-col gap-4 px-5 pb-10 sm:px-10 ${photo ? "min-h-[560px] max-w-6xl md:min-h-[600px]" : "min-h-[340px] max-w-[880px] sm:!px-6"}`}>
           <div className="flex items-center justify-between py-5">
-            <Link to="/" aria-label="Point do Ingresso"><img src={logoUrl} alt="" className="h-9 w-9 rounded-full bg-white" /></Link>
+            <Link to="/" aria-label="Augustus Produções"><img src={logoUrl} alt="" className="h-9 w-9 rounded-[11px_3px_11px_11px] bg-white" /></Link>
             <button type="button" onClick={shareAgenda} className="pi-ghost"><Share2 className="h-[18px] w-[18px]" /> Compartilhar</button>
           </div>
           <span className="pi-strip mt-auto" />
-          {(artist.genre || location) && <p className="text-sm text-[#c9c1dd]">{[artist.genre, location].filter(Boolean).join(" · ")}</p>}
-          <h1 className="poster-title max-w-[14ch] text-[64px] break-words drop-shadow-[0_2px_12px_rgba(20,10,44,0.6)] sm:text-[88px] lg:text-[112px]">{artist.artist_name}</h1>
+          {(artist.genre || location) && <p className="text-sm text-white/80">{[artist.genre, location].filter(Boolean).join(" · ")}</p>}
+          <h1 className="poster-title max-w-[14ch] text-[42px] break-words drop-shadow-[0_2px_12px_rgba(12,13,18,0.6)] sm:text-[64px] lg:text-[80px]">{artist.artist_name}</h1>
           <div className="flex flex-wrap gap-2">
-            {bookingHref && artist.show_booking_contact && <a href={bookingHref} target={bookingHref.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="inline-flex h-11 items-center rounded-md bg-white px-4 text-sm font-medium text-[#1e0b3f] hover:bg-[#f3f0fa]">Contratar para show</a>}
+            {bookingHref && artist.show_booking_contact && <a href={bookingHref} target={bookingHref.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="inline-flex h-11 items-center rounded-[12px_3px_12px_12px] bg-white px-4 text-sm font-medium text-[#14141a] hover:bg-white/90">Contratar para show</a>}
             {socials.map((social) => <a key={social.label} href={social.href} target="_blank" rel="noreferrer" className="pi-ghost h-11">{social.label}</a>)}
           </div>
         </div>
@@ -126,7 +126,7 @@ export function ManagedArtistPublicPage({ artist, events, media }: { artist: Pub
               {(month !== "all" || year !== "all") && <button type="button" onClick={() => { setMonth("all"); setYear("all"); }} className="mt-2 h-10 rounded-md border border-line px-4 text-sm font-medium hover:border-ink-soft">Ver todos os meses</button>}
             </div>
           ) : (
-            <ul className="grid gap-3">
+            <ul className="aug-stagger grid gap-3">
               {filtered.map((event) => (
                 <li key={event.id}>
                   <Link to="/artistas/$slug/eventos/$eventSlug" params={{ slug: artist.slug, eventSlug: event.slug }} className="block rounded-2xl hover:[&>.pi-ticket]:border-ink-soft">
@@ -149,7 +149,7 @@ export function ManagedArtistPublicPage({ artist, events, media }: { artist: Pub
 function PublicFooter() {
   return (
     <footer className="pb-safe flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm text-ink-soft">
-      <span>Agenda publicada pelo Point do Ingresso</span>
+      <span>Agenda publicada pela Augustus Produções</span>
       <EfcsysSignature />
     </footer>
   );
@@ -165,13 +165,13 @@ export function ManagedEventPublicPage({ artist, event }: { artist: PublicManage
       {(event.banner_url || artist.cover_url) && <img src={event.banner_url || artist.cover_url || ""} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45" />}
       <div className="pt-safe mx-auto flex min-h-[360px] max-w-[880px] flex-col gap-4 px-5 pb-10 sm:px-6">
         <div className="flex items-center justify-between py-5">
-          <Link to="/" aria-label="Point do Ingresso"><img src={logoUrl} alt="" className="h-9 w-9 rounded-full bg-white" /></Link>
+          <Link to="/" aria-label="Augustus Produções"><img src={logoUrl} alt="" className="h-9 w-9 rounded-[11px_3px_11px_11px] bg-white" /></Link>
           <Link to="/artistas/$slug" params={{ slug: artist.slug }} className="pi-ghost">{artist.avatar_url && <img src={artist.avatar_url} alt="" className="h-6 w-6 rounded-full object-cover" />}{artist.artist_name}</Link>
         </div>
         <span className="pi-strip mt-auto" />
-        <p className="text-sm text-[#c9c1dd] first-letter:uppercase">{when}</p>
-        <h1 className="poster-title text-[56px] break-words sm:text-[96px]">{event.title}</h1>
-        {event.status === "cancelled" && <span className="pi-status w-fit text-[#ff86b0]">Show cancelado</span>}
+        <p className="text-sm text-white/80 first-letter:uppercase">{when}</p>
+        <h1 className="poster-title text-[36px] break-words sm:text-[60px]">{event.title}</h1>
+        {event.status === "cancelled" && <span className="pi-status w-fit text-white">Show cancelado</span>}
       </div>
     </header>
     <main className="mx-auto grid max-w-[880px] gap-10 px-4 py-10 sm:px-6">
@@ -223,7 +223,7 @@ function HeroPhoto({ desktop, mobile, alt }: { desktop: string | null; mobile: s
         {mobile && <source media="(max-width: 767px)" srcSet={mobile} />}
         <img src={desktop || mobile || ""} alt={alt} className="absolute inset-0 h-full w-full object-cover object-[50%_20%] md:object-[72%_25%]" />
       </picture>
-      <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--stage)_0%,rgba(20,10,44,0.7)_32%,rgba(20,10,44,0)_65%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(20,10,44,0.65)_35%,rgba(20,10,44,0)_62%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--stage)_0%,rgba(12,13,18,0.7)_32%,rgba(12,13,18,0)_65%)] md:bg-[linear-gradient(to_right,var(--stage)_0%,rgba(12,13,18,0.65)_35%,rgba(12,13,18,0)_62%)]" />
     </div>
   );
 }

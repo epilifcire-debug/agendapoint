@@ -8,9 +8,9 @@ export const Route = createFileRoute("/oauth/google/return")({
   component: OAuthReturn,
   head: () => ({
     meta: [
-      { title: "Conectando Google Calendar — Agenda Point do Ingresso" },
-      { name: "description", content: "Finalizando a conexão com o Google Calendar na Agenda Point do Ingresso." },
-       { property: "og:title", content: "Conectando Google Calendar — Agenda Point do Ingresso" },
+      { title: "Conectando Google Calendar — Artistas da Augustus Produções" },
+      { name: "description", content: "Finalizando a conexão com o Google Calendar na plataforma Artistas da Augustus Produções." },
+       { property: "og:title", content: "Conectando Google Calendar — Artistas da Augustus Produções" },
        { property: "og:description", content: "Finalizando a conexão com o Google Calendar." },
        { property: "og:type", content: "website" },
        { name: "twitter:card", content: "summary" },

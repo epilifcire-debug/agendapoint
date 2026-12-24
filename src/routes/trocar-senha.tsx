@@ -18,7 +18,7 @@ export const Route = createFileRoute("/trocar-senha")({
     return { user: data.user };
   },
   component: ChangePasswordPage,
-  head: () => ({ meta: [{ title: "Crie sua senha — Agenda Point do Ingresso" }] }),
+  head: () => ({ meta: [{ title: "Crie sua senha — Artistas da Augustus Produções" }] }),
 });
 
 const field = "h-11 w-full rounded-md border border-line bg-sheet px-3 pr-11 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20";

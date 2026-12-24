@@ -10,9 +10,9 @@ export const Route = createFileRoute("/agenda/compartilhada/$token")({
   notFoundComponent: () => <ErrorScreen kind="link" />,
   head: () => ({
     meta: [
-      { title: "Agenda compartilhada — Agenda Point do Ingresso" },
+      { title: "Agenda compartilhada — Artistas da Augustus Produções" },
       { name: "description", content: "Programação de shows compartilhada para consulta, somente leitura." },
-      { property: "og:title", content: "Agenda compartilhada — Agenda Point do Ingresso" },
+      { property: "og:title", content: "Agenda compartilhada — Artistas da Augustus Produções" },
       { property: "og:description", content: "Programação de shows compartilhada para consulta." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -31,16 +31,16 @@ function Shell({ title, subtitle, children }: { title: string; subtitle?: string
     <div className="min-h-dvh bg-paper text-ink">
       <header className="pi-stage bg-stage text-white">
         <div className="pt-safe mx-auto grid w-full max-w-[720px] gap-3 px-5 pt-6 pb-8">
-          <img src={logoUrl} alt="Point do Ingresso" className="h-9 w-9 rounded-full bg-white" />
+          <img src={logoUrl} alt="Augustus Produções" className="h-9 w-9 rounded-[11px_3px_11px_11px] bg-white" />
           <span className="pi-strip mt-8 !h-2 !w-20" />
           <h1 className="poster-title text-[44px] sm:text-[64px]">{title}</h1>
-          {subtitle && <p className="text-sm text-[#c9c1dd]">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-white/80">{subtitle}</p>}
         </div>
       </header>
       <main className="pb-safe mx-auto w-full max-w-[720px] px-4 py-8">
         {children}
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6 text-sm text-ink-soft">
-          <span>Somente leitura · Point do Ingresso</span>
+          <span>Somente leitura · Augustus Produções</span>
           <EfcsysSignature />
         </footer>
       </main>
@@ -73,7 +73,7 @@ function SharedAgendaPage() {
       {events.length === 0 ? (
         <EmptyState title="Nenhum show neste período">Quando houver shows cadastrados eles aparecem aqui.</EmptyState>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="aug-stagger grid gap-3">
           {events.map((e) => (
             <li key={e.id}>
               <Ingresso start={e.start} end={(e as { end?: string }).end} title={e.summary} place={e.location} artist={e.artistName} accent={accentFor((e as { artistId?: string }).artistId ?? e.artistName)} />

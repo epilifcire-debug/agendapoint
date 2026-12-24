@@ -98,7 +98,7 @@ export function EventDrawer({ open, onOpenChange, defaultArtistId }: { open: boo
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#110a22]/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0c0d12]/50" />
         <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] animate-drawer flex-col border-l border-line bg-sheet text-ink outline-none">
           <header className="flex items-center justify-between border-b border-line py-3 pr-3 pl-5">
             <Dialog.Title className="section-title">Adicionar show</Dialog.Title>

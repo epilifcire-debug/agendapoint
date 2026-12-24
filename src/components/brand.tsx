@@ -1,21 +1,40 @@
 import { Link } from "@tanstack/react-router";
-import { Moon, Sun } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import logoUrl from "@/assets/point-do-ingresso-logo.png";
+import { useEffect, useRef, type ReactNode } from "react";
+import { toggleEclipse } from "@/lib/efeitos/toggle-eclipse.js";
+import logoUrl from "@/assets/augustus-selo.png";
 import { cn } from "@/lib/utils";
 
 export { logoUrl };
 
 /* ---------- Marca ---------- */
 
+/** A logo da Augustus em vetor (fita branca). `draw` desenha a fita; `cut` desenha só um pedaço (telas de erro). */
+export function AugLogo({ className, draw, cut }: { className?: string; draw?: boolean; cut?: boolean }) {
+  return (
+    <svg viewBox="108 155 314 245" aria-hidden className={cn("aug-logo", draw && "aug-draw", cut && "aug-cut", className)}>
+      <path d="M225.5 225V171H405.5V303A80.5 80.5 0 0 1 325 383.5H205A80.5 80.5 0 0 1 124.5 303V296A80.5 80.5 0 0 1 205 215.5H353.5V303A32.5 32.5 0 0 1 321 335.5H205A32.5 32.5 0 0 1 172.5 303V293A32.5 32.5 0 0 1 205 260.5H416" />
+      <polygon points="390,181 416,181 416,271 343,271 343,205 368,205" />
+    </svg>
+  );
+}
+
+/** Selo: a logo branca sobre o degradê, no formato da logo. `inverse` = selo branco com a logo azul (sobre o degradê). */
+export function LogoMark({ size = 40, inverse = false, draw, className }: { size?: number; inverse?: boolean; draw?: boolean; className?: string }) {
+  return (
+    <span className={cn("aug-mark", className)} style={{ width: size, height: size, borderRadius: `${size * 0.3}px ${size * 0.075}px ${size * 0.3}px ${size * 0.3}px`, ...(inverse ? { background: "#fff", color: "var(--brand-blue)" } : {}) }}>
+      <AugLogo draw={draw} className="w-[70%]" />
+    </span>
+  );
+}
+
 export function BrandMark({ to = "/", compact = false, className, tone = "default" }: { to?: string; compact?: boolean; className?: string; tone?: "default" | "inverse" }) {
   return (
-    <Link to={to} className={cn("flex items-center gap-2.5", className)} aria-label="Agenda Point do Ingresso, início">
-      <img src={logoUrl} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-full border border-line bg-white" />
+    <Link to={to} className={cn("flex items-center gap-2.5", className)} aria-label="Artistas da Augustus Produções, início">
+      <LogoMark inverse={tone === "inverse"} />
       {!compact && (
         <span className="leading-tight">
-          <span className={cn("block text-[15px] font-semibold", tone === "inverse" ? "text-white" : "text-ink")}>Agenda Point</span>
-          <span className={cn("block text-xs", tone === "inverse" ? "text-white/70" : "text-ink-soft")}>Point do Ingresso</span>
+          <span className={cn("block font-poster text-[15px] font-semibold", tone === "inverse" ? "text-white" : "text-ink")}>Artistas</span>
+          <span className={cn("block text-xs", tone === "inverse" ? "text-white/80" : "text-ink-soft")}>Augustus Produções</span>
         </span>
       )}
     </Link>
@@ -47,7 +66,7 @@ export function PageHeader({ title, description, actions, back }: { title: React
       {back && <div className="mb-2 text-sm text-ink-soft">{back}</div>}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="page-title">{title}</h1>
+          <h1 className="page-title"><span className="aug-mask"><span>{title}</span></span></h1>
           {description && <p className="mt-2 max-w-2xl text-ink-soft">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -159,7 +178,7 @@ export function Ingresso({
   const endTime = end && end !== start && !/^\d{4}-\d{2}-\d{2}$/.test(end) ? dateParts(end).time : "";
   const line = [p.time && endTime && endTime !== p.time ? `${p.time} às ${endTime}` : p.time, place].filter(Boolean).join(" · ");
   return (
-    <div className={cn("pi-ticket", className)} data-accent={accent} style={onSheet ? ({ ["--notch-bg" as string]: "var(--sheet)" } as React.CSSProperties) : undefined}>
+    <div className={cn("pi-ticket", className)} data-accent={accent} data-status={status} style={onSheet ? ({ ["--notch-bg" as string]: "var(--sheet)" } as React.CSSProperties) : undefined}>
       <div className="pi-ticket__stub" aria-hidden>
         <div className="pi-ticket__day">{p.day}</div>
         <div className="pi-ticket__month">{p.month}</div>
@@ -213,27 +232,34 @@ export function IconButton({ label, children, className, ...props }: React.Butto
   );
 }
 
-/* ---------- Tema claro/escuro ---------- */
+/* ---------- Tema claro/escuro: Toggle Eclipse (efcsys-skills/efeitos-site) ---------- */
 
 export const THEME_SCRIPT = `(function(){try{if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})();`;
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const [dark, setDark] = useState(false);
-  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
-  const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      /* armazenamento indisponível */
-    }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next ? "#110a22" : "#f4f3f7");
-  };
-  return (
-    <button type="button" onClick={toggle} className={cn("inline-flex h-10 items-center gap-2 rounded-md px-2 text-sm text-ink-soft hover:bg-paper hover:text-ink", className)} aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}>
-      {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-    </button>
-  );
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    const t = toggleEclipse(ref.current, {
+      escuro: document.documentElement.classList.contains("dark"),
+      onTema: (escuro) => {
+        document.documentElement.classList.toggle("dark", escuro);
+        try {
+          localStorage.setItem("theme", escuro ? "dark" : "light");
+        } catch {
+          /* armazenamento indisponível */
+        }
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", escuro ? "#0c0d12" : "#f4f5f8");
+        window.dispatchEvent(new CustomEvent("tema", { detail: escuro }));
+      },
+    });
+    // dois switches na tela (lateral e topo) andam juntos
+    const seguir = (e: Event) => t.definir((e as CustomEvent<boolean>).detail, false);
+    window.addEventListener("tema", seguir);
+    return () => {
+      window.removeEventListener("tema", seguir);
+      t.destruir();
+    };
+  }, []);
+  return <button ref={ref} type="button" className={cn("toggle-eclipse", className)} aria-label="Modo noturno" />;
 }

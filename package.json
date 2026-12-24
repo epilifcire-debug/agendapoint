@@ -1,6 +1,6 @@
 {
   "name": "agendapoint",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.0",
     "@fontsource-variable/onest": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",

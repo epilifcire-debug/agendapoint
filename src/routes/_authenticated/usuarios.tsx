@@ -20,7 +20,7 @@ import { PROVISIONAL_PASSWORD } from "@/lib/login";
 
 export const Route = createFileRoute("/_authenticated/usuarios")({
   component: UsersPage,
-  head: () => ({ meta: [{ title: "Usuários — Agenda Point do Ingresso" }] }),
+  head: () => ({ meta: [{ title: "Usuários — Artistas da Augustus Produções" }] }),
 });
 
 const KIND_LABEL: Record<AccountKind, string> = {
@@ -145,7 +145,7 @@ function UsersPage() {
 
       <Dialog.Root open={!!resetting} onOpenChange={(o) => { if (!o && !reset.isPending) setResetting(null); }}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#110a22]/50" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0c0d12]/50" />
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[10px] border border-line bg-sheet p-6">
             <Dialog.Title className="section-title">Redefinir a senha de {resetting && label(resetting)}?</Dialog.Title>
             <Dialog.Description className="mt-2 text-sm text-ink-soft">A senha atual deixa de valer. A pessoa entra com a senha abaixo e cria uma nova no primeiro acesso.</Dialog.Description>
@@ -159,7 +159,7 @@ function UsersPage() {
 
       <Dialog.Root open={!!deleting} onOpenChange={(o) => { if (!o && !remove.isPending) setDeleting(null); }}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#110a22]/50" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0c0d12]/50" />
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[10px] border border-line bg-sheet p-6">
             <Dialog.Title className="section-title">Excluir a conta de {deleting && label(deleting)}?</Dialog.Title>
             <Dialog.Description className="mt-2 text-sm text-ink-soft">
@@ -197,7 +197,7 @@ function NewUserDrawer({ open, onOpenChange, onCreated }: { open: boolean; onOpe
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!create.isPending) onOpenChange(o); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#110a22]/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0c0d12]/40" />
         <Dialog.Content className="drawer-in fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-line bg-sheet">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <Dialog.Title className="section-title">Novo usuário</Dialog.Title>

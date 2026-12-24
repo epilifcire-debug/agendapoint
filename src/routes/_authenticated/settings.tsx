@@ -22,10 +22,10 @@ export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
   head: () => ({
     meta: [
-      { title: "Configurações — Agenda Point do Ingresso" },
-      { name: "description", content: "Status das suas conexões e integrações na Agenda Point do Ingresso." },
-      { property: "og:title", content: "Configurações — Agenda Point do Ingresso" },
-      { property: "og:description", content: "Conexões e configurações da Agenda Point do Ingresso." },
+      { title: "Configurações — Artistas da Augustus Produções" },
+      { name: "description", content: "Status das suas conexões e integrações na plataforma Artistas da Augustus Produções." },
+      { property: "og:title", content: "Configurações — Artistas da Augustus Produções" },
+      { property: "og:description", content: "Conexões e configurações da plataforma Artistas da Augustus Produções." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -99,7 +99,7 @@ function SettingsPage() {
             <label className="flex items-start gap-3 rounded-md border border-line p-3 text-sm text-ink-soft">
               <input type="checkbox" checked={calendarConsent} onChange={(event) => setCalendarConsent(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--violet)]" />
               <span>
-                Ao conectar, a Agenda Point acessa o calendário principal só para sincronizar e divulgar os eventos marcados como shows. Dá para desconectar quando quiser. Li os{" "}
+                Ao conectar, o app acessa o calendário principal só para sincronizar e divulgar os eventos marcados como shows. Dá para desconectar quando quiser. Li os{" "}
                 <Link to="/termos" className="font-medium text-violet underline">Termos</Link> e a{" "}
                 <Link to="/privacidade" className="font-medium text-violet underline">Política de Privacidade</Link>.
               </span>

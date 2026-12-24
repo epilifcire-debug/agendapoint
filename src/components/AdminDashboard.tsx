@@ -74,7 +74,7 @@ export function AdminDashboard() {
               Os shows que você adicionar aparecem aqui e na página pública de cada artista.
             </EmptyState>
           ) : (
-            <ul className="grid gap-3">
+            <ul className="aug-stagger grid gap-3">
               {upcoming.map((e) => (
                 <li key={e.id}>
                   <Ingresso start={e.start} end={e.end} title={e.summary} place={e.location} artist={e.artistName} status={eventStatusKind(e)} accent={accentFor(e.artistId)} />

@@ -1,10 +1,10 @@
-/* Agenda Point do Ingresso — service worker (padrão EFCSYS)
+/* Artistas da Augustus Produções — service worker (padrão EFCSYS)
  * - Assets versionados (/assets/*): cache-first.
  * - Ícones/manifest: stale-while-revalidate.
  * - Navegação: sempre rede; sem conexão mostra /offline.html.
  * - Nunca cacheia server functions, APIs, Supabase ou Google (dados dinâmicos/sensíveis).
  */
-const VERSION = "1.11.0";
+const VERSION = "3.0.0";
 const STATIC_CACHE = `ap-static-${VERSION}`;
 const RUNTIME_CACHE = `ap-runtime-${VERSION}`;
 const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png", "/favicon.png", "/manifest.webmanifest"];

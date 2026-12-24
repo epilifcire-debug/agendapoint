@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
-import { toast } from "sonner";
+import { LogoMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -11,6 +11,8 @@ const emit = () => listeners.forEach((fn) => fn());
 
 /** Registra o service worker e avisa quando há nova versão (sem recarregar no meio de uma ação). */
 export function PwaRegister() {
+  const [novo, setNovo] = useState<ServiceWorker | null>(null);
+  const [atualizando, setAtualizando] = useState(false);
   useEffect(() => {
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -36,11 +38,7 @@ export function PwaRegister() {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((reg) => {
-          const promptUpdate = (worker: ServiceWorker) =>
-            toast("Nova versão disponível", {
-              duration: Infinity,
-              action: { label: "Atualizar", onClick: () => worker.postMessage({ type: "SKIP_WAITING" }) },
-            });
+          const promptUpdate = (worker: ServiceWorker) => setNovo(worker);
           if (reg.waiting && navigator.serviceWorker.controller) promptUpdate(reg.waiting);
           reg.addEventListener("updatefound", () => {
             const worker = reg.installing;
@@ -56,7 +54,26 @@ export function PwaRegister() {
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
-  return null;
+  if (!novo) return null;
+  // Aviso de nova versão com a identidade do app; "Depois" volta a avisar na próxima abertura.
+  return (
+    <div role="dialog" aria-label="Nova versão do app" className="fixed inset-x-3 bottom-[84px] z-[70] grid gap-3 rounded-[20px_4px_20px_20px] bg-[#14141a] p-4 text-white shadow-[0_12px_32px_rgba(0,0,0,.25)] motion-safe:animate-[aug-rise_.5s_cubic-bezier(.2,.8,.2,1)_both] lg:inset-x-auto lg:right-7 lg:bottom-7 lg:w-[400px] dark:bg-[#232533]">
+      <div className="flex items-center gap-3">
+        <LogoMark />
+        <div>
+          <p className="font-poster text-[16px] font-semibold">Nova versão pronta</p>
+          <p className="text-sm text-white/75">Você está na v{__APP_VERSION__}. A nova entra assim que você atualizar.</p>
+        </div>
+      </div>
+      <div className="h-1 overflow-hidden rounded bg-white/15"><i className="block h-full bg-[image:var(--grad)] transition-[width] duration-[1600ms]" style={{ width: atualizando ? "100%" : "0%" }} /></div>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={() => setNovo(null)} disabled={atualizando} className="h-11 rounded-[12px_3px_12px_12px] border-[1.5px] border-white/30 px-4 text-sm font-medium">Depois</button>
+        <button type="button" disabled={atualizando} onClick={() => { setAtualizando(true); novo.postMessage({ type: "SKIP_WAITING" }); }} className="h-11 rounded-[12px_3px_12px_12px] bg-[var(--brand-blue)] px-4 text-sm font-semibold disabled:opacity-80">
+          {atualizando ? "Atualizando…" : "Atualizar agora"}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** Botão "Instalar app": só aparece quando o navegador permite a instalação. */

@@ -1,7 +1,7 @@
 {
-  "name": "Agenda Point do Ingresso",
-  "short_name": "Agenda Point",
-  "description": "Gestão e divulgação de agendas de artistas — Point do Ingresso.",
+  "name": "Artistas da Augustus Produções",
+  "short_name": "Artistas Augustus",
+  "description": "Gestão e divulgação de agendas de artistas — Augustus Produções.",
   "id": "/",
   "start_url": "/dashboard?source=pwa",
   "scope": "/",
@@ -10,8 +10,8 @@
   "orientation": "portrait",
   "lang": "pt-BR",
   "dir": "ltr",
-  "background_color": "#f4f3f7",
-  "theme_color": "#1e0b3f",
+  "background_color": "#f4f5f8",
+  "theme_color": "#1a4fe5",
   "categories": ["entertainment", "productivity", "music"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

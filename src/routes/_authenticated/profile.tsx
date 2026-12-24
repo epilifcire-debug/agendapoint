@@ -15,10 +15,10 @@ export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
   head: () => ({
     meta: [
-      { title: "Meu perfil — Agenda Point do Ingresso" },
-      { name: "description", content: "Edite seus dados de artista e preferências na Agenda Point do Ingresso." },
-       { property: "og:title", content: "Meu perfil — Agenda Point do Ingresso" },
-       { property: "og:description", content: "Gerencie seus dados na Agenda Point do Ingresso." },
+      { title: "Meu perfil — Artistas da Augustus Produções" },
+      { name: "description", content: "Edite seus dados de artista e preferências na plataforma Artistas da Augustus Produções." },
+       { property: "og:title", content: "Meu perfil — Artistas da Augustus Produções" },
+       { property: "og:description", content: "Gerencie seus dados na plataforma Artistas da Augustus Produções." },
        { property: "og:type", content: "website" },
        { name: "twitter:card", content: "summary" },
     ],

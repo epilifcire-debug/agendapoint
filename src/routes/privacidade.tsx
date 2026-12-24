@@ -5,9 +5,9 @@ export const Route = createFileRoute("/privacidade")({
   component: PrivacyPage,
   head: () => ({
     meta: [
-      { title: "Política de Privacidade — Agenda Point do Ingresso" },
-      { name: "description", content: "Entenda como a Agenda Point do Ingresso trata dados pessoais e informações do Google Calendar." },
-      { property: "og:title", content: "Política de Privacidade — Agenda Point do Ingresso" },
+      { title: "Política de Privacidade — Artistas da Augustus Produções" },
+      { name: "description", content: "Entenda como a plataforma Artistas da Augustus Produções trata dados pessoais e informações do Google Calendar." },
+      { property: "og:title", content: "Política de Privacidade — Artistas da Augustus Produções" },
       { property: "og:description", content: "Como tratamos dados pessoais e informações do Google Calendar." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://agenda.efcsys.com/privacidade" },
@@ -22,8 +22,8 @@ const sections: LegalSection[] = [
     id: "controlador",
     title: "Quem somos e quem controla os dados",
     content: <>
-      <p>A <strong>Agenda Point do Ingresso</strong>, desenvolvida e mantida pela <strong>EFCSYS</strong>, é uma plataforma de gerenciamento das agendas dos artistas da empresa. O painel é de uso interno da empresa; as páginas públicas dos artistas e seus eventos são a única área aberta ao público.</p>
-      <p>A razão social do controlador é <strong>Point do Ingresso</strong>; o CNPJ, o endereço e demais dados empresariais serão publicados quando confirmados. Até lá, solicitações sobre privacidade e LGPD devem ser enviadas para <a className="font-semibold text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+      <p>A plataforma <strong>Artistas da Augustus Produções</strong>, desenvolvida e mantida pela <strong>EFCSYS</strong>, é uma plataforma de gerenciamento das agendas dos artistas da empresa. O painel é de uso interno da empresa; as páginas públicas dos artistas e seus eventos são a única área aberta ao público.</p>
+      <p>A razão social do controlador é <strong>Augustus Produções</strong>; o CNPJ, o endereço e demais dados empresariais serão publicados quando confirmados. Até lá, solicitações sobre privacidade e LGPD devem ser enviadas para <a className="font-semibold text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
     </>,
   },
   {
@@ -62,7 +62,7 @@ const sections: LegalSection[] = [
     content: <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
       <p>O acesso ocorre somente após autorização explícita e é usado exclusivamente para listar, criar, editar e excluir eventos necessários à integração com a agenda pública. Atualmente, a conexão usa o calendário principal. Eventos sincronizados podem ser divulgados; portanto, o usuário deve usar a integração apenas para eventos que deseja tratar como shows públicos.</p>
       <p className="mt-3">Esses dados não são usados para publicidade, venda, criação de perfil comercial ou fornecimento a corretores de dados. Pessoas não acessam conteúdo privado, salvo quando o próprio usuário solicitar suporte, quando for necessário investigar segurança ou quando houver obrigação legal.</p>
-      <p className="mt-3"><strong>Declaração de Uso Limitado:</strong> O uso e a transferência, pela Agenda Point do Ingresso, das informações recebidas das APIs do Google obedecerão à <a className="font-semibold text-primary underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Política de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.</p>
+      <p className="mt-3"><strong>Declaração de Uso Limitado:</strong> O uso e a transferência, pelo Artistas da Augustus Produções, das informações recebidas das APIs do Google obedecerão à <a className="font-semibold text-primary underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Política de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.</p>
     </div>,
   },
   {
