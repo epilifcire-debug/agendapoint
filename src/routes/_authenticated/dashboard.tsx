@@ -48,7 +48,7 @@ function DashboardPage() {
   // A conta de Artista saiu do sistema: os artistas são cadastrados pelo Master.
   return (
     <EmptyState title="Esta conta não tem acesso ao painel">
-      O acesso é dado pelo Administrador Master. Peça a ele para criar sua conta de Administrador Produtor ou Point.
+      O acesso é dado pelo Administrador Master. Peça a ele para criar sua conta de Administrador Produtor ou Augustus.
     </EmptyState>
   );
 }

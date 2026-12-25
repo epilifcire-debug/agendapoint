@@ -138,7 +138,7 @@ function SettingsPage() {
       </section>
 
       {isMaster && <div className="panel mt-8 flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
-        <div><h2 className="font-medium">Usuários</h2><p className="text-sm text-ink-soft">Crie, bloqueie ou exclua contas de Produtor e Point.</p></div>
+        <div><h2 className="font-medium">Usuários</h2><p className="text-sm text-ink-soft">Crie, bloqueie ou exclua contas de Produtor e Augustus.</p></div>
         <Button asChild variant="outline"><Link to="/usuarios">Abrir Usuários</Link></Button>
       </div>}
     </div>

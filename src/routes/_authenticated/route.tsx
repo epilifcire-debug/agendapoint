@@ -40,7 +40,7 @@ function AuthenticatedLayout() {
   const d = admin.data;
   const isManager = !!d && (d.isAdmin || d.isProducer || d.isPoint);
   const items = NAV.filter((item) => (item.masterOnly ? d?.isMaster === true : item.managerOnly ? isManager || admin.isLoading : true));
-  const role = !d ? "" : d.isMaster ? "Administrador Master" : d.isProducer ? "Administrador Produtor" : d.isPoint ? "Administrador Point" : d.isAdmin ? "Administrador" : "Sem acesso";
+  const role = !d ? "" : d.isMaster ? "Administrador Master" : d.isProducer ? "Administrador Produtor" : d.isPoint ? "Administrador Augustus" : d.isAdmin ? "Administrador" : "Sem acesso";
   const name = (user.user_metadata?.full_name as string | undefined) || user.email || "Conta";
 
   async function handleSignOut() {

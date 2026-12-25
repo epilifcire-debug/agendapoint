@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/usuarios")({
 const KIND_LABEL: Record<AccountKind, string> = {
   master: "Administrador Master",
   producer: "Administrador Produtor",
-  point: "Administrador Point",
+  point: "Administrador Augustus",
   admin: "Administrador (antigo)",
 };
 const KIND_BG: Record<AccountKind, string> = { master: "bg-ink", producer: "bg-violet", point: "bg-teal-ink", admin: "bg-ink-soft" };
@@ -83,7 +83,7 @@ function UsersPage() {
     <div>
       <PageHeader
         title="Usuários"
-        description={accounts.data ? `${all.length} conta${all.length === 1 ? "" : "s"}: ${count("producer")} produtor${count("producer") === 1 ? "" : "es"}, ${count("point")} Point` : <span className="inline-block h-[1lh] w-48 animate-pulse rounded bg-line align-middle" aria-hidden />}
+        description={accounts.data ? `${all.length} conta${all.length === 1 ? "" : "s"}: ${count("producer")} produtor${count("producer") === 1 ? "" : "es"}, ${count("point")} Augustus` : <span className="inline-block h-[1lh] w-48 animate-pulse rounded bg-line align-middle" aria-hidden />}
         actions={<Button onClick={() => setCreating(true)}><Plus /> Novo usuário</Button>}
       />
 
@@ -99,7 +99,7 @@ function UsersPage() {
             <option value="all">Todos os tipos</option>
             <option value="master">Master</option>
             <option value="producer">Produtor</option>
-            <option value="point">Point</option>
+            <option value="point">Augustus</option>
           </select>
         </label>
       </div>
@@ -112,7 +112,7 @@ function UsersPage() {
         <EmptyState title="Não foi possível carregar os usuários" actions={<Button variant="outline" onClick={() => accounts.refetch()}>Tentar novamente</Button>}>Verifique a conexão e tente de novo.</EmptyState>
       ) : list.length === 0 ? (
         all.length <= 1
-          ? <EmptyState title="Só você por aqui" actions={<Button onClick={() => setCreating(true)}><Plus /> Novo usuário</Button>}>Crie contas de Produtor para cuidar dos shows dos artistas, ou de Point para só acompanhar.</EmptyState>
+          ? <EmptyState title="Só você por aqui" actions={<Button onClick={() => setCreating(true)}><Plus /> Novo usuário</Button>}>Crie contas de Produtor para cuidar dos shows dos artistas, ou de Augustus para só acompanhar.</EmptyState>
           : <EmptyState title="Nenhum usuário encontrado" actions={<Button variant="outline" onClick={() => { setQuery(""); setKind("all"); }}>Limpar filtros</Button>}>Tente outro nome ou tipo de conta.</EmptyState>
       ) : (
         <ul className="panel divide-y divide-line">
@@ -203,12 +203,12 @@ function NewUserDrawer({ open, onOpenChange, onCreated }: { open: boolean; onOpe
             <Dialog.Title className="section-title">Novo usuário</Dialog.Title>
             <Dialog.Close asChild><IconButton label="Fechar"><X className="h-5 w-5" /></IconButton></Dialog.Close>
           </div>
-          <Dialog.Description className="sr-only">Crie uma conta de Administrador Produtor ou Point.</Dialog.Description>
+          <Dialog.Description className="sr-only">Crie uma conta de Administrador Produtor ou Augustus.</Dialog.Description>
           <form className="grid flex-1 content-start gap-4 overflow-y-auto px-5 py-5" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
             <label className="grid gap-2 text-sm font-medium">Tipo de conta
               <select className={field} value={form.kind} onChange={set("kind")}>
                 <option value="producer">Administrador Produtor: shows e galeria dos artistas ligados a ele</option>
-                <option value="point">Administrador Point: só acompanha, sem editar</option>
+                <option value="point">Administrador Augustus: só acompanha, sem editar</option>
               </select>
             </label>
             <label className="grid gap-2 text-sm font-medium">Nome<input className={field} required minLength={2} value={form.name} onChange={set("name")} autoComplete="off" /></label>
