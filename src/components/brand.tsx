@@ -8,12 +8,15 @@ export { logoUrl };
 
 /* ---------- Marca ---------- */
 
+export const AUG_PATH = "M225.5 225V171H405.5V303A80.5 80.5 0 0 1 325 383.5H205A80.5 80.5 0 0 1 124.5 303V296A80.5 80.5 0 0 1 205 215.5H353.5V303A32.5 32.5 0 0 1 321 335.5H205A32.5 32.5 0 0 1 172.5 303V293A32.5 32.5 0 0 1 205 260.5H416";
+export const AUG_POLY = "390,181 416,181 416,271 343,271 343,205 368,205";
+
 /** A logo da Augustus em vetor (fita branca). `draw` desenha a fita; `cut` desenha só um pedaço (telas de erro). */
 export function AugLogo({ className, draw, cut }: { className?: string; draw?: boolean; cut?: boolean }) {
   return (
     <svg viewBox="108 155 314 245" aria-hidden className={cn("aug-logo", draw && "aug-draw", cut && "aug-cut", className)}>
-      <path d="M225.5 225V171H405.5V303A80.5 80.5 0 0 1 325 383.5H205A80.5 80.5 0 0 1 124.5 303V296A80.5 80.5 0 0 1 205 215.5H353.5V303A32.5 32.5 0 0 1 321 335.5H205A32.5 32.5 0 0 1 172.5 303V293A32.5 32.5 0 0 1 205 260.5H416" />
-      <polygon points="390,181 416,181 416,271 343,271 343,205 368,205" />
+      <path d={AUG_PATH} />
+      <polygon points={AUG_POLY} />
     </svg>
   );
 }

@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import { THEME_SCRIPT, logoUrl } from "@/components/brand";
 import { PwaRegister } from "@/components/PwaRegister";
 import { ErrorScreen } from "@/components/ErrorScreen";
+import { Splash, SPLASH_SCRIPT } from "@/components/Splash";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
@@ -77,11 +78,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=3.0.4" },
-      { rel: "icon", type: "image/x-icon", sizes: "16x16 32x32 48x48", href: "/favicon.ico?v=3.0.4" },
-      { rel: "icon", type: "image/png", sizes: "192x192", href: "/icons/icon-192.png?v=3.0.4" },
-      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon.png?v=3.0.4" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png?v=3.0.4" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=3.1.0" },
+      { rel: "icon", type: "image/x-icon", sizes: "16x16 32x32 48x48", href: "/favicon.ico?v=3.1.0" },
+      { rel: "icon", type: "image/png", sizes: "192x192", href: "/icons/icon-192.png?v=3.1.0" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon.png?v=3.1.0" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png?v=3.1.0" },
     ],
   }),
   shellComponent: RootShell,
@@ -95,9 +96,11 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
+        <Splash />
         {children}
         <Scripts />
       </body>
