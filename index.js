@@ -39,7 +39,8 @@ function fingerprint() {
       h.update(readFileSync(f));
     }
   }
-  for (const [k, v] of Object.entries(process.env).sort()) if (k.startsWith("VITE_") && v) h.update(`${k}=${v}`);
+  // "false" ou vazio é o mesmo que não ter a variável (o app só liga com "true"), então não muda a marca
+  for (const [k, v] of Object.entries(process.env).sort()) if (k.startsWith("VITE_") && v && v !== "false") h.update(`${k}=${v}`);
   return h.digest("hex");
 }
 
