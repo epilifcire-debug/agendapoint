@@ -65,7 +65,7 @@ async function mandarPeloBot(telefone: string, codigo: string) {
   const r = await fetch(`${url}/integracao/codigo-senha`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ telefone, codigo }),
+    body: JSON.stringify({ telefone, codigo, app: "Artistas da Augustus Produções" }), // o bot ainda escreve "Sistema PCD" se não ler o campo app
     signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) throw new Error(`bot respondeu ${r.status}`);
