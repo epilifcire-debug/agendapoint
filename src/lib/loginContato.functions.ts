@@ -27,5 +27,7 @@ export const entrarComEmailContato = createServerFn({ method: "POST" })
     if (!row) return falha;
     const r = await signInWithPassword(sql, row.email, data.password);
     if ("error" in r) return falha;
+    // duas etapas: ainda sem sessão; o app pede o código do autenticador
+    if ("etapa" in r) return { ok: true as const, etapa: r.etapa, etapa_token: r.etapaToken };
     return { ok: true as const, access_token: r.session.access_token, refresh_token: r.session.refresh_token };
   });

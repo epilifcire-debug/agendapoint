@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { shareTargets } from "@/lib/share";
 import { amIAdmin } from "@/lib/admin.functions";
 import { PageHeader } from "@/components/brand";
+import { CartaoDuasEtapas } from "@/components/DuasEtapas";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
@@ -444,6 +445,8 @@ function ProfilePage() {
           </button>
         </div>
       </form>
+
+      <CartaoDuasEtapas />
     </div>
   );
 }

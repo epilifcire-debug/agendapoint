@@ -8,6 +8,8 @@ import { GOOGLE_ENABLED } from "@/lib/features";
 import { supabase } from "@/integrations/supabase/client";
 import { LOGIN_DOMAIN, loginEmail } from "@/lib/login";
 import { entrarComEmailContato } from "@/lib/loginContato.functions";
+import { duasEtapas, guardarEtapa, type Etapa } from "@/integrations/supabase/client";
+import { CadastroAutenticador, PassoCodigo } from "@/components/DuasEtapas";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -34,31 +36,39 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ login: "", password: "" });
+  const [etapa, setEtapa] = useState<Etapa | null>(null); // duas etapas: falta o código ou cadastrar o celular
 
-  // If already signed in, jump to dashboard.
+  // If already signed in, jump to dashboard. Se a página recarregou no meio das duas etapas, continua de onde parou.
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) navigate({ to: "/dashboard", replace: true });
+      else duasEtapas.aberta().then(setEtapa).catch(() => undefined);
     });
   }, [navigate]);
+
+  // a fita cobre a tela, o painel carrega por baixo e ela recua já no painel
+  const abrirPainel = async () => { duasEtapas.avisarEntrada(); await fita(() => navigate({ to: "/dashboard", replace: true })); };
 
   async function handleEmailSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
       const email = loginEmail(form.login);
-      let { error } = await supabase.auth.signInWithPassword({ email, password: form.password });
+      const tentativa = await supabase.auth.signInWithPassword({ email, password: form.password });
+      let { error } = tentativa;
+      let proxima: Etapa | undefined = "etapa" in tentativa ? tentativa.etapa : undefined;
       // Contas criadas pelo Master entram pelo usuário; o e-mail digitado pode ser o de contato.
       if (error && /invalid login credentials/i.test(error.message) && email.includes("@") && !email.endsWith(`@${LOGIN_DOMAIN}`)) {
         const r = await entrarComEmailContato({ data: { email, password: form.password } });
-        if (r.ok) {
+        if (r.ok && "etapa" in r) { guardarEtapa(r.etapa_token ?? null); proxima = r.etapa as Etapa; error = null; }
+        else if (r.ok) {
           const set = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
           error = set.error;
         }
       }
       if (error) throw new Error(/invalid login credentials/i.test(error.message) ? "Usuário ou senha incorretos. Confira e tente de novo." : error.message);
-      // a fita cobre a tela, o painel carrega por baixo e ela recua já no painel
-      await fita(() => navigate({ to: "/dashboard", replace: true }));
+      if (proxima) { setForm((f) => ({ ...f, password: "" })); setEtapa(proxima); return; } // administrador: falta a segunda etapa
+      await abrirPainel();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao autenticar");
     } finally {
@@ -107,6 +117,13 @@ function LoginPage() {
             <p className="text-ink-soft">Augustus Produções</p>
           </div>
           <section className="panel grid gap-4 p-6 sm:p-7">
+            {etapa === "codigo" ? <PassoCodigo aoEntrar={abrirPainel} aoVoltar={() => { guardarEtapa(null); setEtapa(null); }} />
+            : etapa === "cadastrar" ? <>
+              <h2 className="font-poster text-[22px] font-semibold">Proteja sua conta</h2>
+              <p className="text-sm text-ink-soft">As contas de administrador entram com a senha e com o código do Google Authenticator. Cadastre o seu celular agora: leva um minuto.</p>
+              <CadastroAutenticador aoFim={abrirPainel} />
+              <button type="button" className="min-h-11 text-sm font-medium text-violet underline-offset-4 hover:underline" onClick={() => { guardarEtapa(null); setEtapa(null); }}>Voltar para entrar</button>
+            </> : <>
             <h2 className="font-poster text-[22px] font-semibold">Entrar</h2>
             {GOOGLE_ENABLED && <>
               <button type="button" onClick={handleGoogle} disabled={loading} className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px_3px_12px_12px] border-[1.5px] border-line bg-sheet text-sm font-medium hover:border-ink-soft disabled:opacity-60">
@@ -133,6 +150,7 @@ function LoginPage() {
             <p className="text-center text-xs leading-relaxed text-ink-soft">
               Ao entrar você concorda com os <Link to="/termos" className="font-medium text-violet underline-offset-4 hover:underline">Termos</Link> e a <Link to="/privacidade" className="font-medium text-violet underline-offset-4 hover:underline">Política de Privacidade</Link>.
             </p>
+            </>}
           </section>
         </div>
         <div className="mx-auto pb-2 lg:hidden"><EfcsysSignature version /></div>

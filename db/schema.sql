@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS sessoes (
   last_seen_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS sessoes_user_id_idx ON sessoes (user_id);
+-- Duas etapas: sessão de admin cobrado só vale se nasceu com o código do autenticador (tabelas do cadastro: src/server/duasEtapas.server.ts).
+ALTER TABLE sessoes ADD COLUMN IF NOT EXISTS duas_etapas boolean NOT NULL DEFAULT false;
 
 -- ===== Arquivos (antes: bucket "avatars" do Supabase Storage) =====
 CREATE TABLE IF NOT EXISTS arquivos (

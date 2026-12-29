@@ -52,7 +52,8 @@ export async function getSql(): Promise<Sql> {
     ready = (async () => {
       await s.unsafe(`CREATE SCHEMA IF NOT EXISTS "${dbSchema()}"`);
       await s.unsafe(schemaSql);
-      const { bootstrapMaster } = await import("./authCore.server");
+      const { bootstrapMaster, duasEtapas } = await import("./authCore.server");
+      await s.unsafe(duasEtapas().ddl); // tabelas das duas etapas (idempotente)
       await bootstrapMaster(s);
     })().catch((error) => {
       ready = undefined;

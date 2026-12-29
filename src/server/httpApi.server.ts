@@ -3,7 +3,8 @@
  * Chamadas por src/server.ts antes do TanStack Start.
  */
 import { getSql } from "./pg.server";
-import { endSession, hashPassword, signInWithPassword, toAuthUser, userFromToken } from "./authCore.server";
+import { checkPassword, createSession, duasEtapas, endAllSessions, endSession, findUserById, hashPassword, isAdmin, pgc, signInWithPassword, toAuthUser, tx, userFromToken, usernameDe } from "./authCore.server";
+import { ENTRE_DE_NOVO, ERRADO, ErroDuasEtapas } from "./duasEtapas.server";
 import { checkFileUrl, checkUploadToken, readFile, saveFile, signedFileUrl } from "./pgClient.server";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -49,6 +50,96 @@ function splitFilePath(pathname: string) {
   return { bucket, path };
 }
 
+type Sql = Awaited<ReturnType<typeof getSql>>;
+const etapaToken = (body: Record<string, unknown>) => (typeof body.etapa_token === "string" ? body.etapa_token : null);
+
+async function rotaDuasEtapas(sql: Sql, req: Request, action: string): Promise<Response | null> {
+  const de = duasEtapas();
+  const post = req.method === "POST";
+  const body = post ? await readJson(req) : {};
+
+  // qual etapa este aparelho tem aberta (a página recarregou no meio, ex.: voltou do autenticador)
+  if (action === "etapa/estado" && post) {
+    const t = etapaToken(body);
+    const etapa = await tx(sql, async (c) => ((await de.lerEtapa(c, t, "codigo")) ? "codigo" : (await de.lerEtapa(c, t, "cadastrar")) ? "cadastrar" : null));
+    return json({ etapa });
+  }
+  if (action === "etapa/confirmar" && post) {
+    const r = await tx(sql, async (c) => {
+      const e = await de.lerEtapa(c, etapaToken(body), "codigo");
+      if (!e) throw new ErroDuasEtapas(400, ENTRE_DE_NOVO);
+      if (!(await de.segundaEtapa(c, e.user_id, body.codigo))) { await de.errouEtapa(c, e); return null; }
+      await de.fecharEtapa(c, e);
+      return e.user_id as string;
+    });
+    if (!r) throw new ErroDuasEtapas(400, ERRADO);
+    const row = await findUserById(sql, r);
+    if (!row) throw new ErroDuasEtapas(400, ENTRE_DE_NOVO);
+    return json({ session: await createSession(sql, row, true) });
+  }
+
+  /** Quem cadastra: a etapa "cadastrar" aberta depois da senha, ou o admin logado (Perfil, com a senha). */
+  async function quem(c: Parameters<typeof de.lerEtapa>[0]) {
+    const e = await de.lerEtapa(c, etapaToken(body), "cadastrar");
+    if (e) return { id: e.user_id as string, de: e.token_hash as string, etapa: e };
+    const row = await userFromToken(sql, bearer(req));
+    if (!row) throw new ErroDuasEtapas(401, "Sessão expirada. Entre novamente.");
+    if (!(await isAdmin(sql, row.id))) throw new ErroDuasEtapas(403, "Só administradores usam as duas etapas.");
+    return { id: row.id as string, de: null, row };
+  }
+
+  if (action === "duas-etapas/iniciar" && post) {
+    const ip = clientIp(req);
+    const r = await tx(sql, async (c) => {
+      const q = await quem(c);
+      if (!q.de) {
+        if (tooMany(ip)) throw new ErroDuasEtapas(429, "Muitas tentativas. Espere alguns minutos e tente de novo.");
+        if (!(await checkPassword(String(body.senha ?? "").slice(0, 200), q.row!.encrypted_password))) { countFail(ip); return { senhaErrada: true }; }
+      }
+      const row = q.row ?? (await findUserById(sql, q.id));
+      return { qr: await de.iniciar(c, q.id, usernameDe(row?.email ?? "admin"), { de: q.de, codigoAtual: body.codigo }) };
+    });
+    if ("senhaErrada" in r) throw new ErroDuasEtapas(400, "Senha incorreta.");
+    if (!r.qr) throw new ErroDuasEtapas(400, ERRADO);
+    return json(r.qr);
+  }
+  if (action === "duas-etapas/ativar" && post) {
+    const r = await tx(sql, async (c) => {
+      const q = await quem(c);
+      const reserva = await de.ativar(c, q.id, q.de, body.codigo);
+      if (!reserva) { if (q.etapa) await de.errouEtapa(c, q.etapa); return null; }
+      return { id: q.id, reserva };
+    });
+    if (!r) throw new ErroDuasEtapas(400, ERRADO);
+    await endAllSessions(sql, r.id); // os outros aparelhos saem; quem ativou entra com sessão nova
+    const row = await findUserById(sql, r.id);
+    return json({ reserva: r.reserva, session: await createSession(sql, row!, true) });
+  }
+  if (action === "duas-etapas" && req.method === "GET") {
+    const row = await userFromToken(sql, bearer(req));
+    if (!row) return json({ error: "Sessão expirada. Entre novamente." }, 401);
+    const c = pgc(sql);
+    const [master] = await sql`SELECT 1 FROM user_roles WHERE user_id = ${row.id}::uuid AND role = 'admin_master'`;
+    // o Master vê quem já cadastrou, para saber quando dá para ligar a exigência
+    return json({ ...(await de.resumo(c, row.id)), cadastrados: master ? await de.cadastrados(c) : [] });
+  }
+  // Master apaga o cadastro de outra conta (perdeu o celular e os códigos de reserva)
+  if (action === "duas-etapas/zerar" && post) {
+    const row = await userFromToken(sql, bearer(req));
+    if (!row) return json({ error: "Sessão expirada. Entre novamente." }, 401);
+    const [master] = await sql`SELECT 1 FROM user_roles WHERE user_id = ${row.id}::uuid AND role = 'admin_master'`;
+    if (!master) return json({ error: "Só o Administrador Master zera as duas etapas." }, 403);
+    const alvo = String(body.user_id ?? "");
+    if (alvo === row.id) return json({ error: "Para trocar o seu celular, use Meu perfil > Duas etapas." }, 400);
+    if (!(await findUserById(sql, alvo))) return json({ error: "Conta não encontrada." }, 404);
+    await tx(sql, (c) => de.zerar(c, alvo));
+    await endAllSessions(sql, alvo);
+    console.log("[agendapoint] duas_etapas_zeradas", { por: row.id, de: alvo });
+    return json({ ok: true });
+  }
+  return null;
+}
+
 export async function handleApi(req: Request, url: URL): Promise<Response | null> {
   const { pathname } = url;
   if (!pathname.startsWith("/api/")) return null;
@@ -79,7 +170,23 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         countFail(ip);
         return json({ error: r.error }, 400);
       }
+      if ("etapa" in r) {
+        // PWA antigo não tem a tela do código
+        if (body.etapas !== true) return json({ error: "Feche e abra o app de novo para atualizar antes de entrar." }, 400);
+        return json({ etapa: r.etapa, etapa_token: r.etapaToken });
+      }
       return json({ session: r.session });
+    }
+
+    // ===== Duas etapas (Google Authenticator) =====
+    if (action.startsWith("etapa") || action.startsWith("duas-etapas")) {
+      try {
+        const r = await rotaDuasEtapas(sql, req, action);
+        if (r) return r;
+      } catch (e) {
+        if (e instanceof ErroDuasEtapas) return json({ error: e.message }, e.status);
+        throw e;
+      }
     }
 
     const token = bearer(req);

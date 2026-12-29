@@ -84,6 +84,60 @@ async function fetchUser(session: Session): Promise<{ user: User | null; error: 
   return { user: r.data.user, error: null };
 }
 
+// ===== Duas etapas (Google Authenticator) =====
+export type Etapa = "codigo" | "cadastrar";
+export type QrAutenticador = { endereco: string; chave: string; svg: string };
+const ETAPA_KEY = "agendapoint.etapa"; // token da etapa (10 min); some com a aba
+export function guardarEtapa(token: string | null) {
+  if (!hasWindow()) return;
+  if (token) window.sessionStorage.setItem(ETAPA_KEY, token);
+  else window.sessionStorage.removeItem(ETAPA_KEY);
+}
+const lerEtapa = () => (hasWindow() ? window.sessionStorage.getItem(ETAPA_KEY) : null);
+// grava a sessão sem avisar ainda: quem chama avisa (avisarEntrada) quando o painel vai abrir
+function entrou(session: Session) {
+  guardarEtapa(null);
+  writeSession(session);
+}
+export const duasEtapas = {
+  /** A página recarregou no meio (ex.: voltou do autenticador): qual etapa continua aberta. */
+  async aberta(): Promise<Etapa | null> {
+    const t = lerEtapa();
+    if (!t) return null;
+    const r = await api<{ etapa: Etapa | null }>("/api/auth/etapa/estado", { method: "POST", body: JSON.stringify({ etapa_token: t }) });
+    if (!r.data?.etapa) guardarEtapa(null);
+    return r.data?.etapa ?? null;
+  },
+  async confirmar(codigo: string) {
+    const r = await api<{ session: Session }>("/api/auth/etapa/confirmar", { method: "POST", body: JSON.stringify({ etapa_token: lerEtapa(), codigo }) });
+    if (!r.data?.session) throw new Error(r.error ?? "Não foi possível conferir o código.");
+    entrou(r.data.session);
+  },
+  /** Logo depois da senha (sem nada) ou pelo Perfil (senha e, se já tem cadastro, o código atual). */
+  async iniciar(b: { senha?: string; codigo?: string } = {}): Promise<QrAutenticador> {
+    const r = await api<QrAutenticador>("/api/auth/duas-etapas/iniciar", { method: "POST", token: readSession()?.access_token ?? null, body: JSON.stringify({ ...b, etapa_token: lerEtapa() }) });
+    if (!r.data) throw new Error(r.error ?? "Não foi possível gerar o QR.");
+    return r.data;
+  },
+  /** Devolve os 8 códigos de reserva (uma vez só) e entra com a sessão nova. */
+  async ativar(codigo: string): Promise<string[]> {
+    const r = await api<{ reserva: string[]; session: Session }>("/api/auth/duas-etapas/ativar", { method: "POST", token: readSession()?.access_token ?? null, body: JSON.stringify({ codigo, etapa_token: lerEtapa() }) });
+    if (!r.data?.session) throw new Error(r.error ?? "Não foi possível ativar.");
+    entrou(r.data.session); // o login só avança depois de "Já guardei"
+    return r.data.reserva;
+  },
+  avisarEntrada() { const s = readSession(); if (s) emit("SIGNED_IN", s); },
+  async resumo() {
+    const r = await api<{ ativo: boolean; reserva: number; modo: string; cadastrados: string[] }>("/api/auth/duas-etapas", { method: "GET", token: readSession()?.access_token ?? null });
+    if (!r.data) throw new Error(r.error ?? "Não foi possível ler as duas etapas.");
+    return r.data;
+  },
+  async zerar(userId: string) {
+    const r = await api<{ ok: true }>("/api/auth/duas-etapas/zerar", { method: "POST", token: readSession()?.access_token ?? null, body: JSON.stringify({ user_id: userId }) });
+    if (!r.data) throw new Error(r.error ?? "Não foi possível zerar.");
+  },
+};
+
 const auth = {
   async getSession() {
     return { data: { session: readSession() }, error: null };
@@ -96,8 +150,13 @@ const auth = {
     return { data: { user }, error };
   },
 
+  /** Com duas etapas, a senha certa devolve `etapa` ("codigo" ou "cadastrar") e ainda não há sessão. */
   async signInWithPassword({ email, password }: { email: string; password: string }) {
-    const r = await api<{ session: Session }>("/api/auth/entrar", { method: "POST", body: JSON.stringify({ email, password }) });
+    const r = await api<{ session?: Session; etapa?: Etapa; etapa_token?: string }>("/api/auth/entrar", { method: "POST", body: JSON.stringify({ email, password, etapas: true }) });
+    if (r.data?.etapa && r.data.etapa_token) {
+      guardarEtapa(r.data.etapa_token);
+      return { data: { user: null, session: null }, error: null, etapa: r.data.etapa };
+    }
     if (!r.data?.session) return { data: { user: null, session: null }, error: authError(r.error ?? "Invalid login credentials", r.status) };
     writeSession(r.data.session);
     emit("SIGNED_IN", r.data.session);

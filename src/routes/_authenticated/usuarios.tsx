@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "sonner";
-import { Eye, EyeOff, KeyRound, Plus, Search, ShieldCheck, ShieldOff, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Plus, Search, ShieldCheck, ShieldOff, ShieldX, Trash2, X } from "lucide-react";
+import { duasEtapas } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EmptyState, IconButton, PageHeader } from "@/components/brand";
 import { amIAdmin } from "@/lib/admin.functions";
@@ -55,6 +56,13 @@ function UsersPage() {
   const [resetting, setResetting] = useState<Account | null>(null);
   const [newPassword, setNewPassword] = useState(PROVISIONAL_PASSWORD);
   const [deleting, setDeleting] = useState<Account | null>(null);
+  const resumo2fa = useQuery({ queryKey: ["duas-etapas"], queryFn: () => duasEtapas.resumo(), enabled: isMaster });
+  const cadastrados = resumo2fa.data?.cadastrados ?? [];
+  const zerar = useMutation({
+    mutationFn: (a: Account) => duasEtapas.zerar(a.id),
+    onSuccess: (_d, a) => { toast.success(`Duas etapas de ${label(a)} zeradas. A pessoa cadastra o celular de novo no próximo login.`); resumo2fa.refetch(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin-accounts"] }); qc.invalidateQueries({ queryKey: ["admin-stats"] }); };
   const toggle = useMutation({ mutationFn: (item: { id: string; active: boolean }) => activeFn({ data: item }), onSuccess: (_d, v) => { toast.success(v.active ? "Acesso liberado." : "Acesso bloqueado."); refresh(); }, onError: (e: Error) => toast.error(e.message) });
@@ -123,12 +131,16 @@ function UsersPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{label(a)}{a.isSelf && <span className="text-ink-soft"> (você)</span>}</span>
                   {!a.active ? <span className="pi-status pi-status--cancelled">Bloqueado</span> : a.provisional ? <span className="pi-status pi-status--draft">Senha provisória</span> : null}
+                  {resumo2fa.data && <span className={`pi-status ${cadastrados.includes(a.id) ? "pi-status--published" : "pi-status--draft"}`}>{cadastrados.includes(a.id) ? "Duas etapas" : "Sem duas etapas"}</span>}
                 </div>
                 <div className="truncate text-sm text-ink-soft">{[a.username && `@${a.username}`, a.email].filter(Boolean).join(" · ")}</div>
                 <div className="text-sm text-ink-soft">
                   {KIND_LABEL[a.kind]}{a.kind === "producer" && ` · ${a.artists} artista${a.artists === 1 ? "" : "s"}`} · Último acesso: {when(a.lastSignInAt)}
                 </div>
               </div>
+              {!a.isSelf && cadastrados.includes(a.id) && (
+                <IconButton label={`Zerar duas etapas de ${label(a)}`} disabled={zerar.isPending} onClick={() => { if (confirm(`Zerar as duas etapas de ${label(a)}? Use quando a pessoa perdeu o celular e os códigos de reserva. Ela sai de todos os aparelhos e cadastra o celular de novo no próximo login.`)) zerar.mutate(a); }}><ShieldX className="h-[18px] w-[18px]" /></IconButton>
+              )}
               {!a.isSelf && a.kind !== "master" && (
                 <span className="flex shrink-0 gap-1">
                   <IconButton label={`Redefinir senha de ${label(a)}`} disabled={busy} onClick={() => { setResetting(a); setNewPassword(PROVISIONAL_PASSWORD); }}><KeyRound className="h-[18px] w-[18px]" /></IconButton>
