@@ -10,7 +10,7 @@ const link = "min-h-11 text-sm font-medium text-violet underline-offset-4 hover:
 const msg = (e: unknown) => (e instanceof Error ? e.message : "Não foi possível continuar. Tente de novo.");
 const so6 = (v: string) => v.replace(/\D/g, "").slice(0, 6);
 
-function CampoCodigo({ id, reserva, valor, setValor }: { id: string; reserva: boolean; valor: string; setValor: (v: string) => void }) {
+export function CampoCodigo({ id, reserva, valor, setValor }: { id: string; reserva: boolean; valor: string; setValor: (v: string) => void }) {
   const cls = `${inputCls} text-center font-poster tabular-nums ${reserva ? "text-xl tracking-[.12em] uppercase" : "text-[28px] tracking-[.35em]"}`;
   return reserva
     ? <input id={id} className={cls} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={11} placeholder="XXXXX-XXXXX" value={valor} onChange={(e) => setValor(e.target.value.toUpperCase())} autoFocus />

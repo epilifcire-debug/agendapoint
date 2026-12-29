@@ -145,6 +145,12 @@ export const recuperarSenha = {
     if (!r.data) throw new Error(r.error ?? "Não foi possível pedir o código.");
     return r.data.aviso;
   },
+  /** Conta com duas etapas: código do Authenticator (ou de reserva) e a senha nova numa chamada só, e já entra. */
+  async autenticador(login: string, codigo: string, senha: string) {
+    const r = await api<{ session?: Session }>("/api/auth/codigo/autenticador", { method: "POST", body: JSON.stringify({ login, codigo, senha }) });
+    if (!r.data?.session) throw new Error(r.error ?? "Não foi possível salvar a senha.");
+    entrou(r.data.session);
+  },
   async verificar(login: string, codigo: string) {
     const r = await api<{ ok: true }>("/api/auth/codigo/verificar", { method: "POST", body: JSON.stringify({ login, codigo }) });
     if (!r.data) throw new Error(r.error ?? "Não foi possível conferir o código.");

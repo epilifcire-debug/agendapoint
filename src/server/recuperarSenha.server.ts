@@ -1,8 +1,9 @@
 /**
  * Recuperar a senha por código (padrão EFCsys, skill recuperar-senha) e limites de tentativas no banco.
- * O código de 6 números vai pelo WhatsApp da conta, pelo bot da Agenda (rota /integracao/codigo-senha,
- * a mesma que o Sistema PCD usa). Vale 10 min, uma vez, 5 erros; no banco só o HMAC.
- * Conta sem WhatsApp: o Master redefine e entrega a senha provisória de 6 números (vale 48 h).
+ * Dois caminhos (Eric, 29/12/2026): com as duas etapas ativas, o código do Google Authenticator (ou um de reserva);
+ * sem elas, o código de 6 números vai pelo WhatsApp da conta, pelo bot da Agenda (rota /integracao/codigo-senha,
+ * token próprio da Agenda). Vale 10 min, uma vez, 5 erros; no banco só o HMAC.
+ * Conta sem WhatsApp e sem duas etapas: o Master redefine e entrega a senha provisória de 6 números (vale 48 h).
  */
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type postgres from "postgres";
@@ -14,7 +15,7 @@ type Conta = NonNullable<Awaited<ReturnType<typeof findUserById>>>;
 const LOGIN_DOMAIN = "login.agendapoint.efcsys.com";
 export const VALIDADE_CODIGO_MS = 10 * 60_000;
 export const VALIDADE_PROVISORIA_MS = 48 * 3600_000;
-export const AVISO_CODIGO = "Se a conta tiver WhatsApp cadastrado, o código chega em instantes.";
+export const AVISO_CODIGO = "Se a conta tiver WhatsApp cadastrado e não usar o Authenticator, o código chega em instantes.";
 
 // ---------- limites de tentativas (no banco: valem para todos os processos e não zeram ao reiniciar) ----------
 export async function excedeu(sql: Sql, chave: string, max: number, janelaSeg: number) {
@@ -65,7 +66,7 @@ async function mandarPeloBot(telefone: string, codigo: string) {
   const r = await fetch(`${url}/integracao/codigo-senha`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ telefone, codigo, app: "Artistas da Augustus Produções" }), // o bot ainda escreve "Sistema PCD" se não ler o campo app
+    body: JSON.stringify({ telefone, codigo }), // o bot põe o nome da Agenda na mensagem pelo token (bot v0.8.0+)
     signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) throw new Error(`bot respondeu ${r.status}`);
@@ -111,10 +112,10 @@ export async function conferirCodigo(sql: Sql, login: string, codigo: string) {
   return { conta, codigoId: c.id };
 }
 
-/** Grava a senha nova, gasta o código e derruba as sessões antigas. */
-export async function trocarComCodigo(sql: Sql, conta: Conta, codigoId: string, senha: string) {
+/** Grava a senha nova, gasta o código do WhatsApp (se houver) e derruba as sessões antigas. */
+export async function trocarComCodigo(sql: Sql, conta: Conta, codigoId: string | null, senha: string) {
   await sql.begin(async (t) => {
-    await t`UPDATE codigos_senha SET usado = true WHERE id = ${codigoId}`;
+    if (codigoId) await t`UPDATE codigos_senha SET usado = true WHERE id = ${codigoId}`;
     await t`UPDATE usuarios SET encrypted_password = ${await hashPassword(senha)},
       app_metadata = app_metadata - 'must_change_password' - 'provisoria_expira' WHERE id = ${conta.id}::uuid`;
     await t`DELETE FROM sessoes WHERE user_id = ${conta.id}::uuid`;

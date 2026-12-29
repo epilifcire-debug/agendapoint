@@ -1,1 +1,0 @@
-import{ft as e,ht as t,lt as n,mt as r}from"./index-CfkIDjvJ.js";var i=t(r(),1);function a(t){let r=n();return i.useCallback(async(...n)=>{try{let r=await t(...n);if(e(r))throw r;return r}catch(t){if(e(t))return t.options._fromLocation=r.stores.location.get(),r.navigate(r.resolveRedirect(t).options);throw t}},[r,t])}export{a as t};

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { InstallAppButton } from "@/components/PwaRegister";
 import { GOOGLE_ENABLED } from "@/lib/features";
 import { updateOwnWhatsapp } from "@/lib/adminAccounts.functions";
+import { getContato, setContato } from "@/lib/config.functions";
 import { maskPhone } from "@/lib/text";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -142,6 +143,8 @@ function SettingsPage() {
         </div>
       </section>
 
+      {isMaster && <ContatoApp />}
+
       {isMaster && <div className="panel mt-8 flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
         <div><h2 className="font-medium">Usuários</h2><p className="text-sm text-ink-soft">Crie, bloqueie ou exclua contas de Produtor e Augustus.</p></div>
         <Button asChild variant="outline"><Link to="/usuarios">Abrir Usuários</Link></Button>
@@ -152,7 +155,7 @@ function SettingsPage() {
 
 const rotaLogada = getRouteApi("/_authenticated");
 
-/** WhatsApp da conta: é por ele que chega o código de "Esqueci a senha". */
+/** WhatsApp da conta: é por ele que chega o código de "Esqueci a senha" (contas sem duas etapas). */
 function WhatsappRecuperacao() {
   const saveFn = useServerFn(updateOwnWhatsapp);
   const { user } = rotaLogada.useRouteContext();
@@ -166,7 +169,7 @@ function WhatsappRecuperacao() {
     <form className="grid gap-3 px-5 py-5" onSubmit={(e) => { e.preventDefault(); salvar.mutate(); }}>
       <div>
         <h2 className="font-medium">WhatsApp para recuperar a senha</h2>
-        <p className="text-sm text-ink-soft">Se esquecer a senha, o código de 6 números chega neste número. Ele não aparece em nenhuma página pública.</p>
+        <p className="text-sm text-ink-soft">Se esquecer a senha, o código de 6 números chega neste número. Com as duas etapas ativas, você recupera pelo Google Authenticator. O número não aparece em nenhuma página pública.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="min-w-[200px] flex-1"><span className="sr-only">WhatsApp</span>
@@ -174,6 +177,35 @@ function WhatsappRecuperacao() {
             className="h-11 w-full rounded-md border border-line bg-sheet px-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20" />
         </label>
         <Button type="submit" variant="outline" disabled={salvar.isPending}>{salvar.isPending ? "Salvando…" : "Salvar"}</Button>
+      </div>
+    </form>
+  );
+}
+
+/** Só o Master: e-mail de contato que aparece no início, nos Termos e na Privacidade. */
+function ContatoApp() {
+  const getFn = useServerFn(getContato);
+  const setFn = useServerFn(setContato);
+  const atual = useQuery({ queryKey: ["contato-app"], queryFn: () => getFn() });
+  const [valor, setValor] = useState<string | null>(null);
+  const mostrado = valor ?? atual.data?.email ?? "";
+  const salvar = useMutation({
+    mutationFn: () => setFn({ data: { email: mostrado } }),
+    onSuccess: (r) => { setValor(null); atual.refetch(); toast.success(r.email ? "E-mail de contato salvo." : "Contato removido das páginas públicas."); },
+    onError: (e: Error) => toast.error(e.message.startsWith("[") ? "Confira o e-mail e tente de novo." : e.message),
+  });
+  return (
+    <form className="panel mt-8 grid max-w-3xl gap-3 px-5 py-5" onSubmit={(e) => { e.preventDefault(); salvar.mutate(); }}>
+      <div>
+        <h2 className="font-medium">E-mail de contato do app</h2>
+        <p className="text-sm text-ink-soft">Aparece no rodapé do início e nos Termos e na Privacidade, para pedidos e dúvidas. Deixe vazio para tirar o contato do rodapé.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="min-w-[220px] flex-1"><span className="sr-only">E-mail de contato</span>
+          <input type="email" autoComplete="email" placeholder="contato@empresa.com" value={mostrado} disabled={atual.isLoading} onChange={(e) => setValor(e.target.value)}
+            className="h-11 w-full rounded-md border border-line bg-sheet px-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20" />
+        </label>
+        <Button type="submit" variant="outline" disabled={salvar.isPending || atual.isLoading}>{salvar.isPending ? "Salvando…" : "Salvar"}</Button>
       </div>
     </form>
   );

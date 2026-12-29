@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CONTACT_EMAIL, LegalPage, type LegalSection } from "@/components/LegalPage";
+import { Contato, LegalPage, type LegalSection } from "@/components/LegalPage";
+import { getContato } from "@/lib/config.functions";
 
 export const Route = createFileRoute("/privacidade")({
   component: PrivacyPage,
+  loader: () => getContato(),
   head: () => ({
     meta: [
       { title: "Política de Privacidade — Artistas da Augustus Produções" },
@@ -17,13 +19,13 @@ export const Route = createFileRoute("/privacidade")({
   }),
 });
 
-const sections: LegalSection[] = [
+const secoes = (email: string | null): LegalSection[] => [
   {
     id: "controlador",
     title: "Quem somos e quem controla os dados",
     content: <>
       <p>A plataforma <strong>Artistas da Augustus Produções</strong>, desenvolvida e mantida pela <strong>EFCSYS</strong>, é uma plataforma de gerenciamento das agendas dos artistas da empresa. O painel é de uso interno da empresa; as páginas públicas dos artistas e seus eventos são a única área aberta ao público.</p>
-      <p>A razão social do controlador é <strong>Augustus Produções</strong>; o CNPJ, o endereço e demais dados empresariais serão publicados quando confirmados. Até lá, solicitações sobre privacidade e LGPD devem ser enviadas para <a className="font-semibold text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+      <p>A razão social do controlador é <strong>Augustus Produções</strong>; o CNPJ, o endereço e demais dados empresariais serão publicados quando confirmados. Até lá, solicitações sobre privacidade e LGPD devem ser enviadas para <Contato email={email} />.</p>
     </>,
   },
   {
@@ -33,7 +35,7 @@ const sections: LegalSection[] = [
       <h3 className="font-bold">Cadastro e perfil</h3>
       <p>Nome artístico, e-mail, telefone, WhatsApp quando informado, cidade, gênero musical, biografia, endereço público do perfil, avatar, imagem de capa e links de redes sociais.</p>
       <h3 className="font-bold">Contas da equipe</h3>
-      <p>Nome, usuário, e-mail de contato e WhatsApp, quando informados. O WhatsApp da conta serve só para receber o código de 6 números de recuperar a senha e não aparece em páginas públicas. A senha fica guardada apenas de forma cifrada (hash); do código de recuperação guardamos só um resumo cifrado, que vence em 10 minutos. Para as duas etapas, guardamos a chave do Google Authenticator cifrada e os códigos de reserva cifrados.</p>
+      <p>Nome, usuário, e-mail de contato e WhatsApp, quando informados. O WhatsApp da conta serve só para receber o código de 6 números de recuperar a senha (contas sem duas etapas) e não aparece em páginas públicas. Quem usa as duas etapas recupera a senha com o código do Google Authenticator. A senha fica guardada apenas de forma cifrada (hash); do código de recuperação guardamos só um resumo cifrado, que vence em 10 minutos. Para as duas etapas, guardamos a chave do Google Authenticator cifrada e os códigos de reserva cifrados.</p>
       <h3 className="font-bold">Conta e Google Calendar (quando a integração estiver ativada)</h3>
       <p>Credencial de conexão e identificadores necessários à autorização. No calendário principal, a integração pode tratar título, descrição, data, horário, duração, local, identificador do evento e informações de criação, edição ou cancelamento.</p>
       <h3 className="font-bold">Dados técnicos</h3>
@@ -114,7 +116,7 @@ const sections: LegalSection[] = [
     title: "Direitos dos titulares",
     content: <>
       <p>Nos termos da LGPD, o titular pode solicitar confirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade quando aplicável, informação sobre compartilhamentos, revogação do consentimento, oposição e revisão de decisões automatizadas, além de apresentar reclamação à ANPD.</p>
-      <p>Pedidos devem ser enviados para <a className="font-semibold text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Poderemos pedir confirmação razoável de identidade para proteger a conta e responderemos dentro do prazo legal e operacional aplicável.</p>
+      <p>Pedidos devem ser enviados para <Contato email={email} />. Poderemos pedir confirmação razoável de identidade para proteger a conta e responderemos dentro do prazo legal e operacional aplicável.</p>
     </>,
   },
   {
@@ -130,11 +132,12 @@ const sections: LegalSection[] = [
     title: "Alterações e contato",
     content: <>
       <p>Esta Política poderá ser atualizada com indicação da versão e data. Mudanças relevantes serão comunicadas. Nova concordância poderá ser solicitada para finalidade incompatível ou mudança relevante no uso de dados do Google.</p>
-      <p>Para acesso, correção, exclusão, revogação, dúvidas ou denúncias, escreva para <a className="font-semibold text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+      <p>Para acesso, correção, exclusão, revogação, dúvidas ou denúncias, escreva para <Contato email={email} />.</p>
     </>,
   },
 ];
 
 function PrivacyPage() {
-  return <LegalPage title="Política de Privacidade" intro="Esta Política explica quais dados pessoais tratamos, por que os utilizamos, com quem podem ser compartilhados e como exercer seus direitos." sections={sections} />;
+  const { email } = Route.useLoaderData();
+  return <LegalPage title="Política de Privacidade" intro="Esta Política explica quais dados pessoais tratamos, por que os utilizamos, com quem podem ser compartilhados e como exercer seus direitos." sections={secoes(email)} email={email} />;
 }

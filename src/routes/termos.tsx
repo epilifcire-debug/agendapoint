@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CONTACT_EMAIL, LegalPage, type LegalSection } from "@/components/LegalPage";
+import { Contato, LegalPage, type LegalSection } from "@/components/LegalPage";
+import { getContato } from "@/lib/config.functions";
 
 export const Route = createFileRoute("/termos")({
   component: TermsPage,
+  loader: () => getContato(),
   head: () => ({
     meta: [
       { title: "Termos de Serviço — Artistas da Augustus Produções" },
@@ -17,7 +19,7 @@ export const Route = createFileRoute("/termos")({
   }),
 });
 
-const sections: LegalSection[] = [
+const secoes = (email: string | null): LegalSection[] => [
   {
     id: "identificacao",
     title: "Identificação e aceitação",
@@ -133,11 +135,12 @@ const sections: LegalSection[] = [
     title: "Lei aplicável e contato",
     content: <>
       <p>Aplicam-se as leis da República Federativa do Brasil. Eventuais controvérsias serão tratadas no foro competente conforme a legislação, preservado o direito do consumidor quando aplicável.</p>
-      <p>Para suporte, privacidade, denúncias ou questões de direitos autorais e de imagem, escreva para <a className="font-semibold text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
+      <p>Para suporte, privacidade, denúncias ou questões de direitos autorais e de imagem, escreva para <Contato email={email} />.</p>
     </>,
   },
 ];
 
 function TermsPage() {
-  return <LegalPage title="Termos de Serviço" intro="Leia as regras aplicáveis ao uso da plataforma Artistas da Augustus Produções: painel interno de gerenciamento da empresa, páginas públicas dos artistas e integração opcional com o Google Calendar." sections={sections} />;
+  const { email } = Route.useLoaderData();
+  return <LegalPage title="Termos de Serviço" intro="Leia as regras aplicáveis ao uso da plataforma Artistas da Augustus Produções: painel interno de gerenciamento da empresa, páginas públicas dos artistas e integração opcional com o Google Calendar." sections={secoes(email)} email={email} />;
 }

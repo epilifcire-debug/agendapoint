@@ -2,11 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { EfcsysSignature, Ingresso, logoUrl } from "@/components/brand";
 import { InstallAppButton } from "@/components/PwaRegister";
 import { getHomeVitrine } from "@/lib/managedPublic.functions";
-import { CONTACT_EMAIL } from "@/components/LegalPage";
+import { getContato } from "@/lib/config.functions";
 
 export const Route = createFileRoute("/")({
   component: Home,
-  loader: () => getHomeVitrine(),
+  loader: async () => ({ ...(await getHomeVitrine()), contato: (await getContato()).email }),
   head: () => ({
     meta: [
       { title: "Artistas da Augustus Produções — Plataforma de agenda de artistas" },
@@ -29,10 +29,10 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type Vitrine = Awaited<ReturnType<typeof getHomeVitrine>>;
+type Vitrine = Awaited<ReturnType<typeof getHomeVitrine>> & { contato: string | null };
 
 function Home() {
-  const { artistas, shows } = Route.useLoaderData() as Vitrine;
+  const { artistas, shows, contato } = Route.useLoaderData() as Vitrine;
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <section className="pi-stage bg-stage text-white">
@@ -122,7 +122,7 @@ function Home() {
           <nav className="flex flex-wrap gap-5">
             <Link to="/termos" className="hover:text-ink">Termos</Link>
             <Link to="/privacidade" className="hover:text-ink">Privacidade</Link>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contato: {CONTACT_EMAIL}</a>
+            {contato && <a href={`mailto:${contato}`} className="hover:text-ink">Contato: {contato}</a>}
           </nav>
           <EfcsysSignature version />
         </div>

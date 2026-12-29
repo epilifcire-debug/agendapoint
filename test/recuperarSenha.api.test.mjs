@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import postgres from "postgres";
 import bcrypt from "bcryptjs";
-import { subir } from "./harness.mjs";
+import { subir, totp } from "./harness.mjs";
 
 const url = process.env.TESTE_DB;
 const PORTA = 3921, BOT = 3922, BASE = `http://127.0.0.1:${PORTA}`;
@@ -17,7 +17,7 @@ async function req(metodo, caminho, corpo, token, ip = "10.0.0.1") {
   return { status: r.status, j: await r.json().catch(() => null) };
 }
 
-test("recuperar a senha pelo WhatsApp e limites no banco", { skip: !url }, async () => {
+test("recuperar a senha (WhatsApp ou Authenticator) e limites no banco", { skip: !url }, async () => {
   const sql = postgres(url, { onnotice: () => {} });
   await sql.unsafe("DROP SCHEMA IF EXISTS agendapoint CASCADE");
   // bot de mentira: guarda o último código pedido
@@ -69,6 +69,29 @@ test("recuperar a senha pelo WhatsApp e limites no banco", { skip: !url }, async
     const c3 = recebidos.at(-1).codigo, ruim = c3 === "222222" ? "333333" : "222222";
     for (let i = 0; i < 5; i++) await req("POST", "/api/auth/codigo/verificar", { login: "duda", codigo: ruim });
     assert.equal((await req("POST", "/api/auth/codigo/verificar", { login: "duda", codigo: c3 })).status, 400, "morreu em 5 erros");
+
+    // com duas etapas: o WhatsApp não vai; recupera pelo Authenticator e já entra
+    await sql`DELETE FROM agendapoint.limites`;
+    const sd = (await req("POST", "/api/auth/entrar", { email: "duda@login.agendapoint.efcsys.com", password: "novasenha9", etapas: true })).j.session.access_token;
+    const qr = (await req("POST", "/api/auth/duas-etapas/iniciar", { senha: "novasenha9" }, sd)).j;
+    const at = (await req("POST", "/api/auth/duas-etapas/ativar", { codigo: totp(qr.chave) }, sd)).j;
+    assert.ok(at.reserva?.length, "duas etapas ativas");
+    const antes = recebidos.length;
+    assert.equal((await req("POST", "/api/auth/codigo/pedir", { login: "duda" })).status, 200);
+    assert.equal(recebidos.length, antes, "conta com duas etapas não recebe pelo WhatsApp");
+    assert.equal((await req("POST", "/api/auth/codigo/autenticador", { login: "duda", codigo: "000000", senha: "senhaauth9" })).status, 400);
+    assert.equal((await req("POST", "/api/auth/codigo/autenticador", { login: "duda", codigo: totp(qr.chave, 1), senha: "curta" })).status, 400);
+    const au = await req("POST", "/api/auth/codigo/autenticador", { login: "duda@exemplo.com", codigo: totp(qr.chave, 1), senha: "senhaauth9" });
+    assert.equal(au.status, 200); assert.ok(au.j.session.access_token, "já entra");
+    assert.equal((await req("GET", "/api/auth/usuario", null, sd)).status, 401, "sessão antiga cai");
+    assert.equal((await req("POST", "/api/auth/codigo/autenticador", { login: "duda", codigo: totp(qr.chave, 1), senha: "outrasenha9" })).status, 400, "mesmo código não vale de novo");
+    const rv = await req("POST", "/api/auth/codigo/autenticador", { login: "duda", codigo: at.reserva[0], senha: "reserva999" });
+    assert.equal(rv.status, 200, "código de reserva também vale");
+    // conta sem duas etapas não usa o caminho do Authenticator
+    assert.equal((await req("POST", "/api/auth/codigo/autenticador", { login: "eric@teste.dev", codigo: "123456", senha: "qualquer99" })).status, 400);
+    // 5 tentativas a cada 15 min
+    for (let i = 0; i < 3; i++) await req("POST", "/api/auth/codigo/autenticador", { login: "duda", codigo: "000000", senha: "senhaauth9" });
+    assert.equal((await req("POST", "/api/auth/codigo/autenticador", { login: "duda", codigo: "000000", senha: "senhaauth9" })).status, 429);
 
     // senha provisória vencida não entra
     await sql`UPDATE agendapoint.usuarios SET encrypted_password = ${await bcrypt.hash("123456", 10)}, app_metadata = ${sql.json({ must_change_password: true, provisoria_expira: new Date(Date.now() - 1000).toISOString() })} WHERE id = ${u.id}`;

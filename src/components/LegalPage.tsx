@@ -2,7 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { BrandMark, EfcsysSignature } from "@/components/brand";
 
 export const LEGAL_UPDATED_AT = "29 de dezembro de 2026";
-export const CONTACT_EMAIL = "caixaspoint@gmail.com";
+
+/** E-mail de contato (configurável pelo Master): link quando existe, texto neutro quando ficou vazio. */
+export function Contato({ email }: { email: string | null }) {
+  return email ? <a className="font-semibold text-primary underline" href={`mailto:${email}`}>{email}</a> : <>o contato da Augustus Produções</>;
+}
 
 export type LegalSection = {
   id: string;
@@ -10,7 +14,7 @@ export type LegalSection = {
   content: React.ReactNode;
 };
 
-export function LegalPage({ title, intro, sections }: { title: string; intro: string; sections: LegalSection[] }) {
+export function LegalPage({ title, intro, sections, email }: { title: string; intro: string; sections: LegalSection[]; email: string | null }) {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="pt-safe sticky top-0 z-40 border-b border-line bg-sheet">
@@ -56,7 +60,7 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: st
           <div className="flex items-center gap-5">
             <Link to="/termos" className="hover:text-foreground">Termos</Link>
             <Link to="/privacidade" className="hover:text-foreground">Privacidade</Link>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-foreground">Contato</a>
+            {email && <a href={`mailto:${email}`} className="hover:text-foreground">Contato</a>}
           </div>
         </div>
       </footer>

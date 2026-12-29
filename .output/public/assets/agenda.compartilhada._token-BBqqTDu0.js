@@ -1,1 +1,0 @@
-import{h as e,ut as t}from"./index-CfkIDjvJ.js";var n=t(),r=({error:t})=>(0,n.jsx)(e,{kind:`error`,detail:t instanceof Error?t.message:String(t)});export{r as errorComponent};

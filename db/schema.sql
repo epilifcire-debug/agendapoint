@@ -219,6 +219,15 @@ CREATE TABLE IF NOT EXISTS limites (
   inicio timestamptz NOT NULL DEFAULT now()
 );
 
+-- Configurações do app que o Master muda em Configurações (ex.: e-mail de contato das páginas públicas).
+CREATE TABLE IF NOT EXISTS configuracoes (
+  chave text PRIMARY KEY,
+  valor text,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+-- valor inicial (o de antes da v3.3.0); o Master troca em Configurações
+INSERT INTO configuracoes (chave, valor) VALUES ('contato_email', 'caixaspoint@gmail.com') ON CONFLICT (chave) DO NOTHING;
+
 -- Show e galeria herdam o dono do artista (igual ao gatilho do Supabase).
 CREATE OR REPLACE FUNCTION sync_managed_artist_child_owner()
 RETURNS trigger LANGUAGE plpgsql AS $$

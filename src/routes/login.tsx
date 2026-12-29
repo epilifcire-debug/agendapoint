@@ -10,7 +10,7 @@ import { LOGIN_DOMAIN, loginEmail } from "@/lib/login";
 import { entrarComEmailContato } from "@/lib/loginContato.functions";
 import { duasEtapas, guardarEtapa, recuperarSenha, type Etapa } from "@/integrations/supabase/client";
 import { CodigoOtp, type EstadoOtp } from "@/components/CodigoOtp";
-import { CadastroAutenticador, PassoCodigo } from "@/components/DuasEtapas";
+import { CadastroAutenticador, CampoCodigo, PassoCodigo } from "@/components/DuasEtapas";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -38,7 +38,7 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ login: "", password: "" });
   const [etapa, setEtapa] = useState<Etapa | null>(null); // duas etapas: falta o código ou cadastrar o celular
-  const [modo, setModo] = useState<"entrar" | "pedir" | "codigo">("entrar"); // esqueci a senha: pedir o código e digitar
+  const [modo, setModo] = useState<"entrar" | "pedir" | "codigo" | "autenticador">("entrar"); // esqueci a senha: escolher o caminho e digitar o código
   const card = useRef<HTMLElement>(null);
   // troca dentro do cartão com a fita (a mesma transição do login, em tamanho de cartão)
   const trocar = (m: typeof modo) => (card.current ? fita(() => setModo(m), card.current) : setModo(m));
@@ -183,12 +183,14 @@ function Field({ label, children, extra }: { label: string; children: React.Reac
 
 const linkCls = "min-h-11 text-sm font-medium text-violet underline-offset-4 hover:underline disabled:opacity-60";
 const btnCls = "inline-flex h-12 w-full items-center justify-center rounded-[12px_3px_12px_12px] bg-primary text-[15px] font-semibold text-primary-foreground transition hover:brightness-110 active:scale-[.98] disabled:opacity-60";
+const outlineCls = "inline-flex h-12 w-full items-center justify-center rounded-[12px_3px_12px_12px] border-[1.5px] border-line bg-sheet text-[15px] font-semibold transition hover:border-ink-soft active:scale-[.98] disabled:opacity-60";
 
+type ModoSenha = "pedir" | "codigo" | "autenticador";
 /**
- * Esqueci a senha (padrão EFCsys): pede o usuário, manda o código de 6 números pelo WhatsApp da conta,
- * confere com a animação das caixas e, depois do visto, pede a senha nova e já entra.
+ * Esqueci a senha (padrão EFCsys), dois caminhos: com as duas etapas, o código do Google Authenticator (ou de reserva)
+ * e a senha nova; sem elas, o código de 6 números pelo WhatsApp da conta, conferido com a animação das caixas.
  */
-function EsqueciSenha({ modo, loginInicial, trocar, aoEntrar }: { modo: "pedir" | "codigo"; loginInicial: string; trocar: (m: "entrar" | "pedir" | "codigo") => unknown; aoEntrar: (etapa: Etapa | null) => void }) {
+function EsqueciSenha({ modo, loginInicial, trocar, aoEntrar }: { modo: ModoSenha; loginInicial: string; trocar: (m: "entrar" | ModoSenha) => unknown; aoEntrar: (etapa: Etapa | null) => void }) {
   const [login, setLogin] = useState(loginInicial);
   const [aviso, setAviso] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -197,6 +199,23 @@ function EsqueciSenha({ modo, loginInicial, trocar, aoEntrar }: { modo: "pedir" 
   const [senha, setSenha] = useState({ nova: "", repetir: "" });
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
+  const [reserva, setReserva] = useState(false);
+
+  async function salvarAutenticador(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reserva && codigo.length !== 6) return setErro("Digite os 6 números do Google Authenticator.");
+    if (reserva && codigo.replace(/[^A-Z0-9]/gi, "").length !== 10) return setErro("O código de reserva tem 10 letras e números.");
+    if (senha.nova.length < 8) return setErro("A senha precisa de pelo menos 8 caracteres.");
+    if (senha.nova !== senha.repetir) return setErro("As duas senhas não são iguais. Digite de novo.");
+    setOcupado(true); setErro("");
+    try { await recuperarSenha.autenticador(login, codigo, senha.nova); aoEntrar(null); }
+    catch (e2) { setErro(e2 instanceof Error ? e2.message : "Não foi possível salvar."); setCodigo(""); setOcupado(false); }
+  }
+
+  function irAutenticador() {
+    if (!login.trim()) return setErro("Digite o seu usuário ou e-mail.");
+    setErro(""); setCodigo(""); void trocar("autenticador");
+  }
 
   async function pedir(e?: React.FormEvent) {
     e?.preventDefault();
@@ -232,14 +251,36 @@ function EsqueciSenha({ modo, loginInicial, trocar, aoEntrar }: { modo: "pedir" 
   if (modo === "pedir") return (
     <form className="grid gap-4" onSubmit={pedir}>
       <h2 className="font-poster text-[22px] font-semibold">Criar ou recuperar a senha</h2>
-      <p className="text-sm text-ink-soft">Mandamos um código de 6 números para o WhatsApp cadastrado na sua conta.</p>
+      <p className="text-sm text-ink-soft">Com as duas etapas ativas, use o código do Google Authenticator. Sem elas, mandamos um código de 6 números para o WhatsApp da conta.</p>
       <label className="grid gap-1.5 text-sm font-medium">Usuário ou e-mail
         <input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" required value={login} onChange={(e) => setLogin(e.target.value)} className={inputCls} autoFocus />
       </label>
       {erro && <p role="alert" className="text-sm font-medium text-pink-ink">{erro}</p>}
-      <button type="submit" disabled={ocupado} className={btnCls}>{ocupado ? "Enviando…" : "Enviar código"}</button>
-      <p className="text-center text-xs leading-relaxed text-ink-soft">Sem WhatsApp na conta? Peça ao Administrador Master para redefinir a senha.</p>
+      <button type="button" disabled={ocupado} className={btnCls} onClick={irAutenticador}>Usar o Google Authenticator</button>
+      <button type="submit" disabled={ocupado} className={outlineCls}>{ocupado ? "Enviando…" : "Receber código pelo WhatsApp"}</button>
+      <p className="text-center text-xs leading-relaxed text-ink-soft">Sem duas etapas e sem WhatsApp na conta? Peça ao Administrador Master para redefinir a senha.</p>
       <button type="button" className={linkCls} onClick={() => trocar("entrar")}>Voltar para entrar</button>
+    </form>
+  );
+
+  if (modo === "autenticador") return (
+    <form className="grid gap-4" onSubmit={salvarAutenticador} noValidate>
+      <h2 className="font-poster text-[22px] font-semibold">Recuperar com o Authenticator</h2>
+      <p className="text-sm text-ink-soft">{reserva ? "Digite um dos códigos de reserva que você guardou. Cada um vale uma vez." : "Abra o Google Authenticator, digite o código da Artistas Augustus e crie a senha nova."}</p>
+      <label className="grid gap-1.5"><span className="text-sm font-medium">{reserva ? "Código de reserva" : "Código do autenticador"}</span>
+        <CampoCodigo id="codigo-recuperar" reserva={reserva} valor={codigo} setValor={(v) => { setCodigo(v); setErro(""); }} /></label>
+      <label className="grid gap-1.5 text-sm font-medium">Senha nova
+        <input type="password" autoComplete="new-password" required minLength={8} value={senha.nova} onChange={(e) => setSenha((s) => ({ ...s, nova: e.target.value }))} className={inputCls} />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">Repita a senha nova
+        <input type="password" autoComplete="new-password" required minLength={8} value={senha.repetir} onChange={(e) => setSenha((s) => ({ ...s, repetir: e.target.value }))} className={inputCls} />
+      </label>
+      {erro && <p role="alert" className="text-sm font-medium text-pink-ink">{erro}</p>}
+      <button type="submit" disabled={ocupado} className={btnCls}>{ocupado ? "Salvando…" : "Salvar e entrar"}</button>
+      <div className="flex flex-wrap justify-between gap-2">
+        <button type="button" className={linkCls} onClick={() => { setReserva(!reserva); setCodigo(""); setErro(""); }}>{reserva ? "Usar o código do autenticador" : "Perdeu o celular? Código de reserva"}</button>
+        <button type="button" className={linkCls} onClick={() => trocar("pedir")}>Voltar</button>
+      </div>
     </form>
   );
 

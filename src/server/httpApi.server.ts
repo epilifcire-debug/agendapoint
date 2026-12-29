@@ -175,9 +175,10 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       return json({ session: r.session });
     }
 
-    // ===== Criar ou recuperar a senha por código (WhatsApp pelo bot) =====
+    // ===== Recuperar a senha: Authenticator (com duas etapas) ou código pelo WhatsApp (sem elas) =====
     if (action.startsWith("codigo/") && req.method === "POST") {
       const body = await readJson(req);
+      const de = duasEtapas();
       const login = String(body.login ?? "").trim().toLowerCase().slice(0, 200);
       try {
         if (action === "codigo/pedir") {
@@ -192,10 +193,32 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
           await contar(sql, chave, 3600);
           await contar(sql, `codigo-ip:${ip}`, 3600);
           const whatsapp = conta && !isBanned(conta) ? String(conta.user_metadata?.whatsapp ?? "") : "";
-          if (conta && whatsapp) {
+          // conta com duas etapas recupera pelo Authenticator: o WhatsApp não pode pular a segunda etapa
+          if (conta && whatsapp && !(await tx(sql, (c) => de.cadastrado(c, conta.id)))) {
             await enviarCodigo(sql, conta.id, whatsapp).catch((e) => console.error("[agendapoint] código pelo WhatsApp:", e instanceof Error ? e.message : e));
           }
           return json({ ok: true, aviso: AVISO_CODIGO }); // mesma resposta exista ou não a conta
+        }
+        if (action === "codigo/autenticador") {
+          const senha = String(body.senha ?? "");
+          if (!login) return json({ error: "Informe o usuário ou o e-mail." }, 400);
+          if (senha.length < 8 || senha.length > 72) return json({ error: "A senha precisa ter de 8 a 72 caracteres." }, 400);
+          const ip = clientIp(req);
+          const conta = await contaPorLogin(sql, login);
+          // até 5 tentativas a cada 15 min por conta e 10 por aparelho
+          const chave = `autenticador:${conta?.id ?? login}`;
+          if ((await excedeu(sql, chave, 5, 900)) || (await excedeu(sql, `autenticador-ip:${ip}`, 10, 900))) {
+            return json({ error: "Muitas tentativas. Espere 15 minutos e tente de novo." }, 429);
+          }
+          await contar(sql, chave, 900);
+          await contar(sql, `autenticador-ip:${ip}`, 900);
+          const ok = !!conta && !isBanned(conta) && (await tx(sql, async (c) => (await de.cadastrado(c, conta.id)) && (await de.segundaEtapa(c, conta.id, body.codigo))));
+          if (!ok || !conta) return json({ error: "Código incorreto ou já usado. Se a conta não usa o Authenticator, peça o código pelo WhatsApp." }, 400);
+          await trocarComCodigo(sql, conta, null, senha);
+          console.log("[agendapoint] senha_trocada_pelo_autenticador", { de: conta.id });
+          const row = await findUserById(sql, conta.id);
+          if (!row) return json({ error: "Conta não encontrada." }, 400);
+          return json({ session: await createSession(sql, row, true) }); // o código do Authenticator já foi a segunda etapa
         }
         if (action === "codigo/verificar") {
           await conferirCodigo(sql, login, String(body.codigo ?? ""));
