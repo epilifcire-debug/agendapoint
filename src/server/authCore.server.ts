@@ -163,6 +163,10 @@ export async function signInWithPassword(sql: Sql, email: string, password: stri
   const row = await findUserByEmail(sql, email);
   if (!row || !(await checkPassword(password, row.encrypted_password))) return { error: "Invalid login credentials" as const };
   if (isBanned(row)) return { error: "Conta bloqueada. Fale com o Administrador Master." as const };
+  const vence = row.app_metadata?.provisoria_expira;
+  if (row.app_metadata?.must_change_password === true && typeof vence === "string" && new Date(vence).getTime() < Date.now()) {
+    return { error: "A senha provisória venceu (vale 48 horas). Use \"Esqueci a senha\" ou peça uma nova ao Administrador Master." as const };
+  }
   const etapa = await etapaNecessaria(sql, row.id);
   if (etapa) return { etapa, etapaToken: await tx(sql, (c) => duasEtapas().novaEtapa(c, row.id, etapa)) as string };
   return { session: await createSession(sql, row) };

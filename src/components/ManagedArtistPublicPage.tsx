@@ -55,17 +55,29 @@ export type PublicManagedMedia = {
   caption: string | null;
 };
 
-const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+/** O show já passou: terminou (ou, sem horário de fim, começou há mais de 6 horas). */
+export function jaPassou(event: Pick<PublicManagedEvent, "starts_at" | "ends_at">, agora = Date.now()) {
+  const fim = event.ends_at ? new Date(event.ends_at).getTime() : new Date(event.starts_at).getTime() + 6 * 3600_000;
+  return Number.isFinite(fim) && fim < agora;
+}
+const mesDe = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date(iso)); // "2027-01"
+const nomeMes = (chave: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${chave}-15T12:00:00Z`)).replace(/^./, (c) => c.toUpperCase());
+/** "É hoje", "Amanhã", "Faltam 5 dias" (pelo dia em São Paulo). */
+function faltam(iso: string) {
+  const dia = (d: Date) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d));
+  const n = Math.round((dia(new Date(iso)) - dia(new Date())) / 86400_000);
+  return n <= 0 ? "É hoje" : n === 1 ? "Amanhã" : `Faltam ${n} dias`;
+}
 const selectCls = "h-11 rounded-md border border-line bg-sheet px-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20";
 
 export function ManagedArtistPublicPage({ artist, events, media }: { artist: PublicManagedArtist | null; events: PublicManagedEvent[]; media: PublicManagedMedia[] }) {
   const [month, setMonth] = useState("all");
-  const [year, setYear] = useState("all");
-  const years = useMemo(() => Array.from(new Set(events.map((event) => new Date(event.starts_at).getFullYear()).filter(Number.isFinite))).sort(), [events]);
-  const filtered = useMemo(() => events.filter((event) => {
-    const date = new Date(event.starts_at);
-    return !Number.isNaN(date.getTime()) && (month === "all" || date.getMonth() === Number(month)) && (year === "all" || date.getFullYear() === Number(year));
-  }), [events, month, year]);
+  // "Próximos shows" só leva o que ainda vai acontecer; o filtro mostra só os meses que têm show
+  const proximos = useMemo(() => events.filter((event) => !Number.isNaN(new Date(event.starts_at).getTime()) && !jaPassou(event)), [events]);
+  const meses = useMemo(() => Array.from(new Set(proximos.map((event) => mesDe(event.starts_at)))), [proximos]);
+  const filtered = useMemo(() => proximos.filter((event) => month === "all" || mesDe(event.starts_at) === month), [proximos, month]);
+  const destaque = month === "all" ? filtered.find((event) => event.status !== "cancelled") : undefined;
+  const resto = destaque ? filtered.filter((event) => event !== destaque) : filtered;
 
   if (!artist) return <NotFound />;
   const location = [artist.city, artist.state].filter(Boolean).join(" · ");
@@ -113,21 +125,24 @@ export function ManagedArtistPublicPage({ artist, events, media }: { artist: Pub
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="page-title">Próximos shows</h2>
-            <div className="flex flex-wrap gap-2">
-              <label className="grid gap-2 text-sm font-medium">Mês<select value={month} onChange={(event) => setMonth(event.target.value)} className={selectCls}><option value="all">Todos</option>{MONTHS.map((name, index) => <option key={name} value={index}>{name}</option>)}</select></label>
-              {years.length > 1 && <label className="grid gap-2 text-sm font-medium">Ano<select value={year} onChange={(event) => setYear(event.target.value)} className={selectCls}><option value="all">Todos</option>{years.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>}
-            </div>
+            {meses.length > 1 && <label className="grid gap-2 text-sm font-medium">Mês<select value={month} onChange={(event) => setMonth(event.target.value)} className={selectCls}><option value="all">Todos</option>{meses.map((m) => <option key={m} value={m}>{nomeMes(m)}</option>)}</select></label>}
           </div>
+          {destaque && (
+            <Link to="/artistas/$slug/eventos/$eventSlug" params={{ slug: artist.slug, eventSlug: destaque.slug }} className="aug-proximo mb-6 block" aria-label={`Próximo show: ${destaque.title}`}>
+              <span className="aug-proximo__selo">Próximo show · {faltam(destaque.starts_at)}</span>
+              <Ingresso start={destaque.starts_at} end={destaque.ends_at} title={destaque.title} place={[destaque.venue, [destaque.city, destaque.state].filter(Boolean).join(" – ")].filter(Boolean).join(", ") || "Local a confirmar"} accent={accent} className="aug-proximo__ingresso" />
+            </Link>
+          )}
           {filtered.length === 0 ? (
             <div className="grid justify-items-center gap-2 rounded-[10px] border border-dashed border-line bg-sheet px-6 py-10 text-center">
               <CalendarDays className="h-6 w-6 text-ink-soft" />
-              <p className="section-title">Nenhum show neste período</p>
+              <p className="section-title">{proximos.length ? "Nenhum show neste mês" : "Nenhum show marcado por enquanto"}</p>
               <p className="text-sm text-ink-soft">Volte em breve ou compartilhe a página para acompanhar a agenda.</p>
-              {(month !== "all" || year !== "all") && <button type="button" onClick={() => { setMonth("all"); setYear("all"); }} className="mt-2 h-10 rounded-md border border-line px-4 text-sm font-medium hover:border-ink-soft">Ver todos os meses</button>}
+              {month !== "all" && <button type="button" onClick={() => setMonth("all")} className="mt-2 h-10 rounded-md border border-line px-4 text-sm font-medium hover:border-ink-soft">Ver todos os meses</button>}
             </div>
-          ) : (
-            <ul className="aug-stagger grid gap-3">
-              {filtered.map((event) => (
+          ) : resto.length > 0 && (
+            <ul className="aug-revela grid gap-3">
+              {resto.map((event) => (
                 <li key={event.id}>
                   <Link to="/artistas/$slug/eventos/$eventSlug" params={{ slug: artist.slug, eventSlug: event.slug }} className="block rounded-2xl hover:[&>.pi-ticket]:border-ink-soft">
                     <Ingresso start={event.starts_at} end={event.ends_at} title={event.title} place={[event.venue, [event.city, event.state].filter(Boolean).join(" – ")].filter(Boolean).join(", ") || "Local a confirmar"} accent={accent} status={event.status === "cancelled" ? "cancelled" : undefined} />
@@ -160,6 +175,7 @@ export function ManagedEventPublicPage({ artist, event }: { artist: PublicManage
   const url = typeof window === "undefined" ? `https://agenda.efcsys.com/artistas/${artist.slug}/eventos/${event.slug}` : window.location.href;
   const copy = async () => { await navigator.clipboard.writeText(window.location.href); toast.success("Link do evento copiado."); };
   const when = formatWhen(event.starts_at, event.ends_at);
+  const passou = jaPassou(event);
   return <div className="min-h-dvh bg-paper text-ink">
     <header className="pi-stage relative isolate overflow-hidden bg-stage text-white">
       {(event.banner_url || artist.cover_url) && <img src={event.banner_url || artist.cover_url || ""} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45" />}
@@ -171,7 +187,8 @@ export function ManagedEventPublicPage({ artist, event }: { artist: PublicManage
         <span className="pi-strip mt-auto" />
         <p className="text-sm text-white/80 first-letter:uppercase">{when}</p>
         <h1 className="poster-title text-[36px] break-words sm:text-[60px]">{event.title}</h1>
-        {event.status === "cancelled" && <span className="pi-status w-fit text-white">Show cancelado</span>}
+        {event.status === "cancelled" ? <span className="pi-status w-fit text-white">Show cancelado</span>
+          : passou && <span className="pi-status w-fit text-white/90">Este show já aconteceu</span>}
       </div>
     </header>
     <main className="mx-auto grid max-w-[880px] gap-10 px-4 py-10 sm:px-6">
@@ -184,7 +201,8 @@ export function ManagedEventPublicPage({ artist, event }: { artist: PublicManage
           {event.description && <p className="max-w-[65ch] text-lg leading-relaxed whitespace-pre-line">{event.description}</p>}
         </div>
         <aside className="grid content-start gap-2 md:sticky md:top-6">
-          {event.ticket_url && event.status !== "cancelled" && <a href={event.ticket_url} target="_blank" rel="noreferrer" className="inline-flex h-13 items-center justify-center gap-2 rounded-md bg-primary text-base font-medium text-primary-foreground hover:bg-violet"><Ticket className="h-5 w-5" /> Comprar ingresso</a>}
+          {passou && <Link to="/artistas/$slug" params={{ slug: artist.slug }} className="inline-flex h-13 items-center justify-center gap-2 rounded-md bg-primary text-base font-medium text-primary-foreground hover:bg-violet"><CalendarDays className="h-5 w-5" /> Ver os próximos shows</Link>}
+          {event.ticket_url && event.status !== "cancelled" && !passou && <a href={event.ticket_url} target="_blank" rel="noreferrer" className="inline-flex h-13 items-center justify-center gap-2 rounded-md bg-primary text-base font-medium text-primary-foreground hover:bg-violet"><Ticket className="h-5 w-5" /> Comprar ingresso</a>}
           {event.maps_url && <a href={event.maps_url} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-line bg-sheet text-sm font-medium hover:border-ink-soft"><MapPin className="h-[18px] w-[18px]" /> Abrir no mapa</a>}
           <button type="button" onClick={copy} className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-line bg-sheet text-sm font-medium hover:border-ink-soft"><Copy className="h-[18px] w-[18px]" /> Copiar link do show</button>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">{shareTargets(url, `Confira ${event.title}, de ${artist.artist_name}:`).map((target) => <a key={target.label} href={target.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-violet hover:underline">{target.label}<ExternalLink className="h-3.5 w-3.5" /></a>)}</div>

@@ -3,8 +3,9 @@
  * Chamadas por src/server.ts antes do TanStack Start.
  */
 import { getSql } from "./pg.server";
-import { checkPassword, createSession, duasEtapas, endAllSessions, endSession, findUserById, hashPassword, isAdmin, pgc, signInWithPassword, toAuthUser, tx, userFromToken, usernameDe } from "./authCore.server";
+import { checkPassword, createSession, isBanned, duasEtapas, endAllSessions, endSession, findUserById, hashPassword, isAdmin, pgc, signInWithPassword, toAuthUser, tx, userFromToken, usernameDe } from "./authCore.server";
 import { ENTRE_DE_NOVO, ERRADO, ErroDuasEtapas } from "./duasEtapas.server";
+import { AVISO_CODIGO, ErroCodigo, conferirCodigo, contaPorLogin, contar, enviarCodigo, excedeu, trocarComCodigo } from "./recuperarSenha.server";
 import { checkFileUrl, checkUploadToken, readFile, saveFile, signedFileUrl } from "./pgClient.server";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -18,18 +19,14 @@ const bearer = (req: Request) => {
 const MAX_UPLOAD = 6 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
-// Freio simples contra tentativa de senha em sequência (por IP, em memória).
-const tries = new Map<string, { n: number; at: number }>();
-function tooMany(ip: string) {
-  const t = tries.get(ip);
-  if (!t || Date.now() - t.at > 5 * 60_000) return false;
-  return t.n >= 10;
+// Freio contra tentativa de senha em sequência: no banco (tabela limites), por IP e por login, 10 erros em 5 min.
+const JANELA_LOGIN = 5 * 60;
+async function tooMany(sql: Sql, ip: string, login = "") {
+  return (await excedeu(sql, `login-ip:${ip}`, 10, JANELA_LOGIN)) || (!!login && (await excedeu(sql, `login:${login}`, 10, JANELA_LOGIN)));
 }
-function countFail(ip: string) {
-  const t = tries.get(ip);
-  if (!t || Date.now() - t.at > 5 * 60_000) tries.set(ip, { n: 1, at: Date.now() });
-  else t.n += 1;
-  if (tries.size > 5000) tries.clear();
+async function countFail(sql: Sql, ip: string, login = "") {
+  await contar(sql, `login-ip:${ip}`, JANELA_LOGIN);
+  if (login) await contar(sql, `login:${login}`, JANELA_LOGIN);
 }
 const clientIp = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || "local";
 
@@ -93,8 +90,8 @@ async function rotaDuasEtapas(sql: Sql, req: Request, action: string): Promise<R
     const r = await tx(sql, async (c) => {
       const q = await quem(c);
       if (!q.de) {
-        if (tooMany(ip)) throw new ErroDuasEtapas(429, "Muitas tentativas. Espere alguns minutos e tente de novo.");
-        if (!(await checkPassword(String(body.senha ?? "").slice(0, 200), q.row!.encrypted_password))) { countFail(ip); return { senhaErrada: true }; }
+        if (await tooMany(sql, ip)) throw new ErroDuasEtapas(429, "Muitas tentativas. Espere alguns minutos e tente de novo.");
+        if (!(await checkPassword(String(body.senha ?? "").slice(0, 200), q.row!.encrypted_password))) { await countFail(sql, ip); return { senhaErrada: true }; }
       }
       const row = q.row ?? (await findUserById(sql, q.id));
       return { qr: await de.iniciar(c, q.id, usernameDe(row?.email ?? "admin"), { de: q.de, codigoAtual: body.codigo }) };
@@ -160,14 +157,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
 
     if (action === "entrar" && req.method === "POST") {
       const ip = clientIp(req);
-      if (tooMany(ip)) return json({ error: "Muitas tentativas. Espere alguns minutos e tente de novo." }, 429);
       const body = await readJson(req);
       const email = String(body.email ?? "").trim().toLowerCase().slice(0, 200);
       const password = String(body.password ?? "").slice(0, 200);
+      if (await tooMany(sql, ip, email)) return json({ error: "Muitas tentativas. Espere alguns minutos e tente de novo." }, 429);
       if (!email || !password) return json({ error: "Invalid login credentials" }, 400);
       const r = await signInWithPassword(sql, email, password);
       if ("error" in r) {
-        countFail(ip);
+        await countFail(sql, ip, email);
         return json({ error: r.error }, 400);
       }
       if ("etapa" in r) {
@@ -176,6 +173,51 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         return json({ etapa: r.etapa, etapa_token: r.etapaToken });
       }
       return json({ session: r.session });
+    }
+
+    // ===== Criar ou recuperar a senha por código (WhatsApp pelo bot) =====
+    if (action.startsWith("codigo/") && req.method === "POST") {
+      const body = await readJson(req);
+      const login = String(body.login ?? "").trim().toLowerCase().slice(0, 200);
+      try {
+        if (action === "codigo/pedir") {
+          if (!login) return json({ error: "Informe o usuário ou o e-mail." }, 400);
+          const ip = clientIp(req);
+          const conta = await contaPorLogin(sql, login);
+          // até 3 códigos por hora para a mesma conta (usuário ou e-mail contam juntos) e 10 por aparelho
+          const chave = `codigo:${conta?.id ?? login}`;
+          if ((await excedeu(sql, chave, 3, 3600)) || (await excedeu(sql, `codigo-ip:${ip}`, 10, 3600))) {
+            return json({ error: "Muitos pedidos de código. Espere uma hora e tente de novo." }, 429);
+          }
+          await contar(sql, chave, 3600);
+          await contar(sql, `codigo-ip:${ip}`, 3600);
+          const whatsapp = conta && !isBanned(conta) ? String(conta.user_metadata?.whatsapp ?? "") : "";
+          if (conta && whatsapp) {
+            await enviarCodigo(sql, conta.id, whatsapp).catch((e) => console.error("[agendapoint] código pelo WhatsApp:", e instanceof Error ? e.message : e));
+          }
+          return json({ ok: true, aviso: AVISO_CODIGO }); // mesma resposta exista ou não a conta
+        }
+        if (action === "codigo/verificar") {
+          await conferirCodigo(sql, login, String(body.codigo ?? ""));
+          return json({ ok: true });
+        }
+        if (action === "codigo/confirmar") {
+          const senha = String(body.senha ?? "");
+          if (senha.length < 8 || senha.length > 72) return json({ error: "A senha precisa ter de 8 a 72 caracteres." }, 400);
+          const { conta, codigoId } = await conferirCodigo(sql, login, String(body.codigo ?? ""));
+          await trocarComCodigo(sql, conta, codigoId, senha);
+          console.log("[agendapoint] senha_trocada_por_codigo", { de: conta.id });
+          // entra como no login: administrador ainda passa pela segunda etapa
+          const r = await signInWithPassword(sql, conta.email, senha);
+          if ("error" in r) return json({ error: r.error }, 400);
+          if ("etapa" in r) return json({ etapa: r.etapa, etapa_token: r.etapaToken });
+          return json({ session: r.session });
+        }
+      } catch (e) {
+        if (e instanceof ErroCodigo) return json({ error: e.message }, e.status);
+        throw e;
+      }
+      return json({ error: "Rota não encontrada" }, 404);
     }
 
     // ===== Duas etapas (Google Authenticator) =====
@@ -206,7 +248,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (password.length < 8 || password.length > 72) return json({ error: "A senha precisa ter de 8 a 72 caracteres." }, 400);
       const [updated] = await sql<any[]>`
         UPDATE usuarios SET encrypted_password = ${await hashPassword(password)},
-          app_metadata = app_metadata - 'must_change_password'
+          app_metadata = app_metadata - 'must_change_password' - 'provisoria_expira'
         WHERE id = ${row.id}::uuid RETURNING *`;
       return json({ user: toAuthUser(updated) });
     }

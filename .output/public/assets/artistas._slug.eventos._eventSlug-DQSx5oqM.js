@@ -1,0 +1,1 @@
+import{n as e}from"./ManagedArtistPublicPage-BcCGgvtH.js";import{t,ut as n}from"./index-CfkIDjvJ.js";var r=n();function i(){let n=t.useLoaderData();return(0,r.jsx)(e,{artist:n.artist,event:n.event})}export{i as component};

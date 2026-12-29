@@ -229,7 +229,7 @@ function AgendaPage() {
         groups.map((g) => (
           <section key={g.key} className="mb-6">
             <h2 className="mb-3 flex items-center gap-3 font-poster text-[17px] font-semibold first-letter:uppercase after:h-0.5 after:flex-1 after:rounded after:bg-[image:var(--grad)] after:opacity-60">{g.label}</h2>
-            <ul className="aug-stagger grid gap-3">
+            <ul className="aug-revela grid gap-3">
               {g.items.map((e) => (
                 <li key={e.id}>
                   <Ingresso

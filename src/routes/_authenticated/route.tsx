@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect, Link, useRouter, useLocation } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { CalendarDays, LayoutDashboard, LogOut, SlidersHorizontal, UserCog, Users, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { amIAdmin } from "@/lib/admin.functions";
@@ -42,6 +43,8 @@ function AuthenticatedLayout() {
   const items = NAV.filter((item) => (item.masterOnly ? d?.isMaster === true : item.managerOnly ? isManager || admin.isLoading : true));
   const role = !d ? "" : d.isMaster ? "Administrador Master" : d.isProducer ? "Administrador Produtor" : d.isPoint ? "Administrador Augustus" : d.isAdmin ? "Administrador" : "Sem acesso";
   const name = (user.user_metadata?.full_name as string | undefined) || user.email || "Conta";
+  // a moldura do painel está na tela: a abertura animada recua
+  useEffect(() => { window.__augSplashFim?.(); }, []);
 
   async function handleSignOut() {
     await queryClient.cancelQueries();

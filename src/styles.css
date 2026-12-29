@@ -4,6 +4,7 @@
 @import "@fontsource-variable/onest";
 @import "@fontsource-variable/unbounded";
 @import "./lib/efeitos/toggle-eclipse.css";
+@import "./lib/efeitos/otp.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -217,6 +218,57 @@
   .aug-stagger > *:nth-child(n+6) { animation-delay: 220ms; }
 }
 
+/* Trilhos do início (próximos shows e artistas): rolam de lado com encaixe, só CSS. */
+.aug-trilho { display: grid; grid-auto-flow: column; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; overscroll-behavior-x: contain; scrollbar-width: none; }
+.aug-trilho::-webkit-scrollbar { display: none; }
+.aug-trilho > li { scroll-snap-align: start; }
+.aug-cartaz { position: relative; display: block; width: min(72vw, 260px); aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--cut); background: var(--stage); color: #fff; isolation: isolate; }
+.aug-cartaz__foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.aug-cartaz::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(12, 13, 18, .92) 0%, rgba(12, 13, 18, .45) 45%, rgba(12, 13, 18, 0) 70%); }
+.aug-cartaz__data { position: absolute; top: 12px; left: 12px; display: grid; justify-items: center; gap: 2px; min-width: 58px; padding: 8px 6px; border-radius: 12px 3px 12px 12px; background: var(--grad); }
+.aug-cartaz__texto { position: absolute; inset: auto 0 0 0; display: grid; gap: 4px; padding: 16px; }
+.aug-artista { display: grid; justify-items: center; gap: 6px; width: 112px; text-align: center; }
+.aug-artista__anel { display: block; padding: 3px; border-radius: 50%; background: var(--grad); transition: transform .3s cubic-bezier(.2, .8, .2, 1); } /* anel no degradê da marca */
+.aug-artista__foto { display: block; width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 2px solid var(--paper); background: var(--line); }
+@media (hover: hover) {
+  .aug-cartaz:hover .aug-cartaz__foto { transform: scale(1.05); }
+  .aug-artista:hover .aug-artista__anel { transform: translateY(-3px); }
+}
+.aug-cartaz:focus-visible, .aug-artista:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
+
+/* Próximo show em destaque (página do artista): ingresso maior, selo com ponto pulsando e brilho que passa no canhoto. */
+.aug-proximo { display: grid; gap: 10px; border-radius: var(--cut); }
+.aug-proximo__selo { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--pink-ink); }
+.aug-proximo__selo::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 0 color-mix(in srgb, var(--pink) 45%, transparent); }
+.aug-proximo .aug-proximo__ingresso { grid-template-columns: 112px minmax(0, 1fr); border-width: 2px; }
+.aug-proximo .aug-proximo__ingresso .pi-ticket__stub { position: relative; overflow: hidden; padding-block: 22px; }
+.aug-proximo .aug-proximo__ingresso .pi-ticket__day { font-size: 42px; }
+.aug-proximo .aug-proximo__ingresso .pi-ticket__title { font-size: 22px; }
+.aug-proximo:hover .aug-proximo__ingresso { border-color: var(--ink-soft); }
+@media (max-width: 480px) {
+  .aug-proximo .aug-proximo__ingresso { grid-template-columns: 92px minmax(0, 1fr); }
+  .aug-proximo .aug-proximo__ingresso .pi-ticket__day { font-size: 34px; }
+  .aug-proximo .aug-proximo__ingresso .pi-ticket__title { font-size: 19px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aug-proximo__selo::before { animation: aug-pulso 2s ease-out infinite; }
+  .aug-proximo .aug-proximo__ingresso .pi-ticket__stub::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -70%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent); transform: skewX(-18deg); animation: aug-brilho 4s ease-in-out 1.2s infinite; }
+}
+@keyframes aug-pulso { 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes aug-brilho { 0% { transform: translateX(0) skewX(-18deg); } 30%, 100% { transform: translateX(480%) skewX(-18deg); } }
+
+/* Cartões de show entram um depois do outro conforme a lista rola (só CSS; sem suporte, entram ao abrir a tela). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .aug-revela > * { animation: aug-revela linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+  @supports not (animation-timeline: view()) {
+    .aug-revela > * { animation: aug-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+    .aug-revela > *:nth-child(2) { animation-delay: 45ms; } .aug-revela > *:nth-child(3) { animation-delay: 90ms; } .aug-revela > *:nth-child(n+4) { animation-delay: 135ms; }
+  }
+}
+@keyframes aug-revela { from { opacity: 0; transform: translateY(22px) scale(.98); } }
+
 /* Toggle Eclipse nas cores do app: trilho = fundo, botão = cartão, contorno = linha, sol = tinta, anel = vermelho da marca.
    Fora de @layer de propósito: o CSS do switch é importado sem camada e ganharia de qualquer regra em camada. */
 html .toggle-eclipse { --te-altura: 34px; --te-fundo: var(--paper); --te-botao: var(--sheet); --te-borda: var(--line); --te-tinta: var(--ink-soft); --te-lua: var(--ink); --te-ouro: var(--pink); --te-foco: var(--violet); }
@@ -234,7 +286,9 @@ html .toggle-eclipse { --te-altura: 34px; --te-fundo: var(--paper); --te-botao: 
 /* Splash de abertura (Splash.tsx). Só aparece com html.splash, posto pelo SPLASH_SCRIPT.
    Fundo igual ao background_color do manifest, nos dois temas: a abertura do Android é sempre essa. */
 #aug-splash { display: none; }
-html.splash #aug-splash { position: fixed; inset: 0; z-index: 9999; display: block; background: #f4f5f8; color: #14141a; overflow: hidden; }
+html.splash #aug-splash { position: fixed; inset: 0; z-index: 9999; display: block; background: #f4f5f8; color: #14141a; overflow: hidden; opacity: 0; animation: sp-ver .2s ease .3s forwards; }
+html.splash-ja #aug-splash { opacity: 1; animation: none; }
+#aug-splash .sp-retry { position: absolute; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 12px 3px 12px 12px; background: #1a4fe5; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; visibility: hidden; opacity: 0; animation: sp-retry .3s ease 10s forwards; }
 html.splash body { overflow: hidden; }
 #aug-splash .sp-logo { --lado: min(61.3vw, 252px); position: absolute; left: calc(50% - var(--lado) / 2); top: calc(50% - var(--lado) / 2); width: var(--lado); height: var(--lado); }
 #aug-splash .sp-name { position: absolute; left: 0; right: 0; top: calc(50% + min(61.3vw, 252px) / 2 + 28px); display: grid; justify-items: center; gap: 8px; }
@@ -242,9 +296,11 @@ html.splash body { overflow: hidden; }
 #aug-splash .sp-title { display: block; font-size: 30px; font-weight: 600; letter-spacing: .01em; transform: translateY(105%); animation: sp-up .6s cubic-bezier(.2,.8,.2,1) .3s forwards; }
 #aug-splash .sp-line { width: 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #e20b1d, #1a4fe5); animation: sp-line .55s cubic-bezier(.65,0,.35,1) .5s forwards; }
 #aug-splash .sp-sub { font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: #5b5d6b; opacity: 0; transform: translateY(10px); animation: sp-pop .5s ease .55s forwards; }
-html.splash-out #aug-splash { animation: sp-exit .6s cubic-bezier(.7,0,.2,1) forwards; }
+html.splash-out #aug-splash { opacity: 1; animation: sp-exit .6s cubic-bezier(.7,0,.2,1) forwards; }
 html.splash-out #aug-splash .sp-logo, html.splash-out #aug-splash .sp-name { animation: sp-lift .5s cubic-bezier(.7,0,.2,1) forwards; }
 @keyframes sp-pop { to { transform: none; opacity: 1; } }
+@keyframes sp-ver { to { opacity: 1; } }
+@keyframes sp-retry { to { visibility: visible; opacity: 1; } }
 @keyframes sp-up { to { transform: none; } }
 @keyframes sp-line { to { width: 120px; } }
 @keyframes sp-exit { to { clip-path: inset(0 0 100% 0 round 0 0 40px 40px); } }

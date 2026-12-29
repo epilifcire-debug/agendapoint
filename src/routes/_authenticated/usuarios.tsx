@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "sonner";
-import { Eye, EyeOff, KeyRound, Plus, Search, ShieldCheck, ShieldOff, ShieldX, Trash2, X } from "lucide-react";
+import { Copy, KeyRound, MessageCircle, Plus, Search, ShieldCheck, ShieldOff, ShieldX, Trash2, X } from "lucide-react";
 import { duasEtapas } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EmptyState, IconButton, PageHeader } from "@/components/brand";
@@ -14,10 +14,10 @@ import {
   deleteAdminAccount,
   listAdminAccounts,
   setAdminAccountActive,
-  setAdminAccountPassword,
+  resetAdminAccountPassword,
   type AccountKind,
 } from "@/lib/adminAccounts.functions";
-import { PROVISIONAL_PASSWORD } from "@/lib/login";
+import { maskPhone } from "@/lib/text";
 
 export const Route = createFileRoute("/_authenticated/usuarios")({
   component: UsersPage,
@@ -47,14 +47,15 @@ function UsersPage() {
   const listFn = useServerFn(listAdminAccounts);
   const accounts = useQuery({ queryKey: ["admin-accounts"], queryFn: () => listFn(), enabled: isMaster });
   const activeFn = useServerFn(setAdminAccountActive);
-  const passwordFn = useServerFn(setAdminAccountPassword);
+  const passwordFn = useServerFn(resetAdminAccountPassword);
   const deleteFn = useServerFn(deleteAdminAccount);
 
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | AccountKind>("all");
   const [creating, setCreating] = useState(false);
   const [resetting, setResetting] = useState<Account | null>(null);
-  const [newPassword, setNewPassword] = useState(PROVISIONAL_PASSWORD);
+  const [zapReset, setZapReset] = useState("");
+  const [resultado, setResultado] = useState<Resultado | null>(null);
   const [deleting, setDeleting] = useState<Account | null>(null);
   const resumo2fa = useQuery({ queryKey: ["duas-etapas"], queryFn: () => duasEtapas.resumo(), enabled: isMaster });
   const cadastrados = resumo2fa.data?.cadastrados ?? [];
@@ -67,8 +68,8 @@ function UsersPage() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin-accounts"] }); qc.invalidateQueries({ queryKey: ["admin-stats"] }); };
   const toggle = useMutation({ mutationFn: (item: { id: string; active: boolean }) => activeFn({ data: item }), onSuccess: (_d, v) => { toast.success(v.active ? "Acesso liberado." : "Acesso bloqueado."); refresh(); }, onError: (e: Error) => toast.error(e.message) });
   const reset = useMutation({
-    mutationFn: () => passwordFn({ data: { id: resetting!.id, password: newPassword } }),
-    onSuccess: () => { toast.success(`Senha de ${label(resetting!)} redefinida para ${newPassword}. A pessoa cria uma nova ao entrar.`); setResetting(null); refresh(); },
+    mutationFn: () => passwordFn({ data: { id: resetting!.id, whatsapp: zapReset } }),
+    onSuccess: (r) => { setResultado({ nome: label(resetting!), ...r }); setResetting(null); refresh(); },
     onError: (e: Error) => toast.error(e.message),
   });
   const remove = useMutation({
@@ -143,7 +144,7 @@ function UsersPage() {
               )}
               {!a.isSelf && a.kind !== "master" && (
                 <span className="flex shrink-0 gap-1">
-                  <IconButton label={`Redefinir senha de ${label(a)}`} disabled={busy} onClick={() => { setResetting(a); setNewPassword(PROVISIONAL_PASSWORD); }}><KeyRound className="h-[18px] w-[18px]" /></IconButton>
+                  <IconButton label={`Redefinir senha de ${label(a)}`} disabled={busy} onClick={() => { setResetting(a); setZapReset(a.whatsapp ? maskPhone(a.whatsapp) : ""); }}><KeyRound className="h-[18px] w-[18px]" /></IconButton>
                   <IconButton label={a.active ? `Bloquear ${label(a)}` : `Liberar ${label(a)}`} disabled={busy} onClick={() => toggle.mutate({ id: a.id, active: !a.active })}>{a.active ? <ShieldOff className="h-[18px] w-[18px]" /> : <ShieldCheck className="h-[18px] w-[18px]" />}</IconButton>
                   <IconButton label={`Excluir ${label(a)}`} disabled={busy} onClick={() => setDeleting(a)} className="hover:text-pink-ink"><Trash2 className="h-[18px] w-[18px]" /></IconButton>
                 </span>
@@ -153,16 +154,17 @@ function UsersPage() {
         </ul>
       )}
 
-      <NewUserDrawer open={creating} onOpenChange={setCreating} onCreated={refresh} />
+      <NewUserDrawer open={creating} onOpenChange={setCreating} onCreated={(r) => { setResultado(r); refresh(); }} />
+      <ResultadoDialog resultado={resultado} onClose={() => setResultado(null)} />
 
       <Dialog.Root open={!!resetting} onOpenChange={(o) => { if (!o && !reset.isPending) setResetting(null); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0c0d12]/50" />
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[10px] border border-line bg-sheet p-6">
             <Dialog.Title className="section-title">Redefinir a senha de {resetting && label(resetting)}?</Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm text-ink-soft">A senha atual deixa de valer. A pessoa entra com a senha abaixo e cria uma nova no primeiro acesso.</Dialog.Description>
+            <Dialog.Description className="mt-2 text-sm text-ink-soft">A senha atual deixa de valer em todos os aparelhos. Com WhatsApp, a pessoa recebe um código e cria a senha nova. Sem WhatsApp, você vê uma senha provisória de 6 números, que vale 48 horas.</Dialog.Description>
             <form className="mt-4 grid gap-4" onSubmit={(e) => { e.preventDefault(); reset.mutate(); }}>
-              <label className="grid gap-2 text-sm font-medium">Senha provisória<input className={field} required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></label>
+              <label className="grid gap-2 text-sm font-medium">WhatsApp (opcional)<input className={field} inputMode="tel" autoComplete="off" placeholder="(00)00000-0000" value={zapReset} onChange={(e) => setZapReset(maskPhone(e.target.value))} /></label>
               <div className="flex justify-end gap-2"><Dialog.Close asChild><Button type="button" variant="outline" disabled={reset.isPending}>Cancelar</Button></Dialog.Close><Button type="submit" disabled={reset.isPending}>{reset.isPending ? "Salvando…" : "Redefinir senha"}</Button></div>
             </form>
           </Dialog.Content>
@@ -190,18 +192,45 @@ function UsersPage() {
   );
 }
 
-const emptyForm = { name: "", username: "", email: "", password: PROVISIONAL_PASSWORD, kind: "producer" as "producer" | "point" };
+type Resultado = { nome: string; usuario?: string; codigo_enviado?: true; senha_provisoria?: string; falha_whatsapp?: string };
 
-function NewUserDrawer({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: () => void }) {
+/** Mostra uma vez a senha provisória (sem WhatsApp ou se o envio falhou) ou avisa que o código foi pelo WhatsApp. */
+function ResultadoDialog({ resultado, onClose }: { resultado: Resultado | null; onClose: () => void }) {
+  const r = resultado;
+  return (
+    <Dialog.Root open={!!r} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0c0d12]/50" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[20px_4px_20px_20px] border border-line bg-sheet p-6">
+          {r?.codigo_enviado ? <>
+            <Dialog.Title className="section-title flex items-center gap-2"><MessageCircle className="h-5 w-5 text-teal-ink" /> Código enviado pelo WhatsApp</Dialog.Title>
+            <Dialog.Description className="mt-2 text-sm text-ink-soft">{r.nome} recebeu um código de 6 números. Na tela de entrar, é só tocar em "Esqueci a senha"{r.usuario ? ` com o usuário ${r.usuario}` : ""} e digitar o código. Ele vale 10 minutos.</Dialog.Description>
+          </> : r ? <>
+            <Dialog.Title className="section-title">Senha provisória de {r.nome}</Dialog.Title>
+            <Dialog.Description className="mt-2 text-sm text-ink-soft">
+              {r.falha_whatsapp ? `O código não saiu pelo WhatsApp porque ${r.falha_whatsapp}. ` : ""}Passe esta senha para a pessoa{r.usuario ? ` (usuário ${r.usuario})` : ""}. Ela aparece só agora, vale 48 horas e é trocada no primeiro acesso.
+            </Dialog.Description>
+            <p className="tabular mt-4 rounded-[12px_3px_12px_12px] bg-paper py-3 text-center font-poster text-[32px] font-bold tracking-[.2em]">{r.senha_provisoria}</p>
+            <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => navigator.clipboard?.writeText(r.senha_provisoria ?? "").then(() => toast.success("Senha copiada."))}><Copy /> Copiar a senha</Button>
+          </> : null}
+          <div className="mt-5 flex justify-end"><Dialog.Close asChild><Button>Pronto</Button></Dialog.Close></div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+const emptyForm = { name: "", username: "", email: "", whatsapp: "", kind: "producer" as "producer" | "point" };
+
+function NewUserDrawer({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (r: Resultado) => void }) {
   const createFn = useServerFn(createAdminAccount);
   const [form, setForm] = useState(emptyForm);
-  const [show, setShow] = useState(false);
   const set = (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const create = useMutation({
     mutationFn: () => createFn({ data: form }),
-    onSuccess: () => {
-      toast.success(`Conta criada. ${form.name} entra com o usuário ${form.username} e a senha ${form.password}, e troca no primeiro acesso.`);
-      setForm(emptyForm); setShow(false); onCreated(); onOpenChange(false);
+    onSuccess: (r) => {
+      onCreated({ nome: form.name, usuario: form.username, ...r });
+      setForm(emptyForm); onOpenChange(false);
     },
     onError: (e: Error) => toast.error(e.message.startsWith("[") ? "Confira os campos e tente de novo." : e.message),
   });
@@ -231,12 +260,9 @@ function NewUserDrawer({ open, onOpenChange, onCreated }: { open: boolean; onOpe
               <span className="text-xs font-normal text-ink-soft">É o que a pessoa digita para entrar. Letras minúsculas, números, ponto, hífen ou sublinhado.</span>
             </label>
             <label className="grid gap-2 text-sm font-medium">E-mail (opcional)<input className={field} type="email" value={form.email} onChange={set("email")} placeholder="nome@exemplo.com" autoComplete="off" /></label>
-            <label className="grid gap-2 text-sm font-medium">Senha provisória
-              <span className="relative">
-                <input className={`${field} pr-11`} type={show ? "text" : "password"} required minLength={8} value={form.password} onChange={set("password")} autoComplete="new-password" />
-                <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Esconder senha" : "Mostrar senha"} className="absolute top-1/2 right-1 grid h-9 w-9 -translate-y-1/2 place-items-center rounded text-ink-soft hover:text-ink">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
-              </span>
-              <span className="text-xs font-normal text-ink-soft">No primeiro acesso a pessoa cria a própria senha.</span>
+            <label className="grid gap-2 text-sm font-medium">WhatsApp (opcional)
+              <input className={field} inputMode="tel" value={form.whatsapp} onChange={(e) => setForm((f) => ({ ...f, whatsapp: maskPhone(e.target.value) }))} placeholder="(00)00000-0000" autoComplete="off" />
+              <span className="text-xs font-normal text-ink-soft">Com WhatsApp, a pessoa recebe um código e cria a própria senha. Sem WhatsApp, você vê uma senha provisória de 6 números para passar a ela.</span>
             </label>
             <Button type="submit" size="lg" disabled={create.isPending} className="mt-2">{create.isPending ? "Criando…" : "Criar usuário"}</Button>
           </form>

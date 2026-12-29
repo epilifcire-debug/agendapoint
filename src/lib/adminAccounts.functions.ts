@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PROVISIONAL_PASSWORD, USERNAME_RE, loginEmail, normalizeUsername, usernameFromEmail } from "@/lib/login";
+import { USERNAME_RE, loginEmail, normalizeUsername, usernameFromEmail } from "@/lib/login";
 
 const accountId = z.object({ id: z.string().uuid() });
 
@@ -40,7 +40,7 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
     for (const row of linked ?? []) if (row.producer_id) artistCount.set(row.producer_id, (artistCount.get(row.producer_id) ?? 0) + 1);
     const accounts: {
       id: string; email: string; username: string | null; name: string; active: boolean; createdAt: string; kind: AccountKind;
-      lastSignInAt: string | null; provisional: boolean; artists: number; isSelf: boolean;
+      lastSignInAt: string | null; provisional: boolean; artists: number; isSelf: boolean; whatsapp: string;
     }[] = [];
     for (let page = 1; ; page++) {
       const { data, error: usersError } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 100 });
@@ -54,6 +54,7 @@ export const listAdminAccounts = createServerFn({ method: "GET" })
           provisional: user.app_metadata?.must_change_password === true,
           artists: artistCount.get(user.id) ?? 0,
           isSelf: user.id === context.userId,
+          whatsapp: String(user.user_metadata?.whatsapp ?? ""),
         });
       }
       if (data.users.length < 100) break;
@@ -68,21 +69,24 @@ export const createAdminAccount = createServerFn({ method: "POST" })
     name: z.string().trim().min(2).max(100),
     username: z.string().transform(normalizeUsername).refine((v) => USERNAME_RE.test(v), "Usuário: 3 a 30 letras minúsculas, números, ponto, hífen ou sublinhado."),
     email: z.string().trim().toLowerCase().max(200).optional().refine((v) => !v || z.string().email().safeParse(v).success, "E-mail inválido."),
-    password: z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").max(72),
+    whatsapp: z.string().max(30).optional(),
     kind: z.enum(["producer", "point"]),
   }).parse(input))
   .handler(async ({ context, data }) => {
     const { assertMaster } = await import("@/server/adminGuard.server");
     await assertMaster(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const rs = await import("@/server/recuperarSenha.server");
+    const whatsapp = rs.whatsappOk(data.whatsapp);
+    const senha = rs.senhaProvisoria();
     // O login é o usuário; o e-mail (opcional) fica só como contato.
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email: loginEmail(data.username),
-      password: data.password,
+      password: senha,
       email_confirm: true,
-      user_metadata: { full_name: data.name, username: data.username, contact_email: data.email || null },
-      // Senha provisória: o app pede uma senha nova no primeiro acesso.
-      app_metadata: { must_change_password: true },
+      user_metadata: { full_name: data.name, username: data.username, contact_email: data.email || null, whatsapp },
+      // Senha provisória de 6 números, vale 48 h: o app pede uma senha nova no primeiro acesso.
+      app_metadata: { must_change_password: true, provisoria_expira: new Date(Date.now() + rs.VALIDADE_PROVISORIA_MS).toISOString() },
     });
     if (error) {
       if (/already|registered|exists/i.test(error.message)) throw new Error(`O usuário "${data.username}" já existe. Escolha outro.`);
@@ -94,27 +98,46 @@ export const createAdminAccount = createServerFn({ method: "POST" })
       await supabaseAdmin.auth.admin.deleteUser(created.user.id).catch(() => undefined);
       throw new Error("Não foi possível criar a conta. Tente de novo.");
     }
-    return { ok: true };
+    const { getSql } = await import("@/server/pg.server");
+    return { ok: true, ...(await rs.codigoOuProvisoria(await getSql(), created.user.id, whatsapp, senha)) };
   });
 
-/** O Master define uma nova senha para um Produtor ou Point. */
-export const setAdminAccountPassword = createServerFn({ method: "POST" })
+/** O Master redefine a senha de um Produtor ou Point: código pelo WhatsApp ou provisória de 6 números. */
+export const resetAdminAccountPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => accountId.extend({
-    password: z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").max(72),
-  }).parse(input))
+  .validator((input: unknown) => accountId.extend({ whatsapp: z.string().max(30).optional() }).parse(input))
   .handler(async ({ context, data }) => {
     const { assertMaster } = await import("@/server/adminGuard.server");
     await assertMaster(context.userId);
     const db = await requireMediumAdmin(data.id, context.userId);
-    const { data: current } = await db.auth.admin.getUserById(data.id);
+    const rs = await import("@/server/recuperarSenha.server");
+    const whatsapp = rs.whatsappOk(data.whatsapp);
+    const senha = rs.senhaProvisoria();
     const { error } = await db.auth.admin.updateUserById(data.id, {
-      password: data.password,
-      // Senha definida pelo Master é provisória: a pessoa troca ao entrar.
-      app_metadata: { ...(current?.user?.app_metadata ?? {}), must_change_password: true },
+      password: senha,
+      user_metadata: { whatsapp },
+      // Senha definida pelo Master é provisória (vale 48 h): a pessoa troca ao entrar.
+      app_metadata: { must_change_password: true, provisoria_expira: new Date(Date.now() + rs.VALIDADE_PROVISORIA_MS).toISOString() },
     });
     if (error) throw new Error(error.message);
-    return { ok: true };
+    const { getSql } = await import("@/server/pg.server");
+    const { endAllSessions } = await import("@/server/authCore.server");
+    const sql = await getSql();
+    await endAllSessions(sql, data.id); // a senha antiga deixa de valer em todos os aparelhos
+    return { ok: true, ...(await rs.codigoOuProvisoria(sql, data.id, whatsapp, senha)) };
+  });
+
+/** Cada conta guarda o próprio WhatsApp, por onde chega o código de recuperar a senha. */
+export const updateOwnWhatsapp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ whatsapp: z.string().max(30) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { whatsappOk } = await import("@/server/recuperarSenha.server");
+    const whatsapp = whatsappOk(data.whatsapp);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(context.userId, { user_metadata: { whatsapp } });
+    if (error) throw new Error(error.message);
+    return { ok: true, whatsapp };
   });
 
 export const setAdminAccountActive = createServerFn({ method: "POST" })
@@ -155,7 +178,7 @@ export const deleteAdminAccount = createServerFn({ method: "POST" })
 export const changeOwnPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({
-    password: z.string().min(8).max(72).refine((v) => v.toLowerCase() !== PROVISIONAL_PASSWORD, "Escolha uma senha diferente da provisória."),
+    password: z.string().min(8).max(72),
   }).parse(input))
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -163,7 +186,7 @@ export const changeOwnPassword = createServerFn({ method: "POST" })
     if (readError || !current?.user) throw new Error("Não foi possível confirmar sua conta. Entre de novo.");
     const { error } = await supabaseAdmin.auth.admin.updateUserById(context.userId, {
       password: data.password,
-      app_metadata: { ...(current.user.app_metadata ?? {}), must_change_password: false },
+      app_metadata: { ...(current.user.app_metadata ?? {}), must_change_password: false, provisoria_expira: null },
     });
     if (error) throw new Error(error.message);
     return { ok: true };

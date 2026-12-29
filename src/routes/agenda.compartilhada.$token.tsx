@@ -73,7 +73,7 @@ function SharedAgendaPage() {
       {events.length === 0 ? (
         <EmptyState title="Nenhum show neste período">Quando houver shows cadastrados eles aparecem aqui.</EmptyState>
       ) : (
-        <ul className="aug-stagger grid gap-3">
+        <ul className="aug-revela grid gap-3">
           {events.map((e) => (
             <li key={e.id}>
               <Ingresso start={e.start} end={(e as { end?: string }).end} title={e.summary} place={e.location} artist={e.artistName} accent={accentFor((e as { artistId?: string }).artistId ?? e.artistName)} />

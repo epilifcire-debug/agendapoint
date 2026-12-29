@@ -1,0 +1,76 @@
+/* Tela do código (OTP) — padrão EFCsys (skill recuperar-senha), nas cores da Augustus.
+   Os 6 pontos "incham" e viram caixas; cada número entra com um pulo; ao acertar, as caixas ficam
+   verdes, viram pontos que formam um visto e o visto se desenha. Errou: treme e fica rosa.
+   Trocar só as variáveis abaixo pelas cores e fonte do app (o resto não muda). */
+.otp {
+  --otp-fonte: var(--font-poster);
+  --otp-fundo: var(--sheet); --otp-borda: var(--line); --otp-texto: var(--ink);
+  --otp-destaque: #1a4fe5; --otp-destaque-sombra: rgba(26, 79, 229, .18); --otp-respira: #e20b1d;
+  --otp-erro: #e20b1d; --otp-erro-fundo: #fdecee; --otp-erro-texto: #b5091a;
+  --otp-ok: #1f9d62; --otp-ok-fundo: #e8f6ee; --otp-ok-texto: #18794e; --otp-ok-sombra: rgba(31, 157, 98, .18);
+}
+.dark .otp {
+  --otp-destaque: #6e95ff; --otp-destaque-sombra: rgba(110, 149, 255, .22);
+  --otp-erro: #ff4655; --otp-erro-fundo: #3a0d12; --otp-erro-texto: #ff7a85;
+  --otp-ok: #2fbf7d; --otp-ok-fundo: #0f2a1d; --otp-ok-texto: #43c98e;
+}
+.otp { position: relative; display: flex; justify-content: center; gap: 8px; height: 56px; align-items: center; }
+.otp-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; background: transparent; color: transparent; caret-color: transparent; }
+.otp-caixa {
+  --tam: 44px;
+  position: relative; display: grid; place-items: center; width: var(--tam); height: 52px; flex: 0 0 auto;
+  border: 1.5px solid var(--otp-borda); border-radius: 12px 3px 12px 12px; background: var(--otp-fundo);
+  font: 700 24px/1 var(--otp-fonte); color: var(--otp-texto);
+  transition: border-color .15s, box-shadow .15s, background-color .2s;
+}
+.otp-caixa.ativa { border-color: var(--otp-destaque); box-shadow: 0 0 0 3px var(--otp-destaque-sombra); }
+.otp-caixa.ativa:empty::after { content: ''; width: 2px; height: 24px; background: currentColor; animation: otp-cursor 1s steps(1) infinite; }
+.otp-digito { display: inline-block; animation: otp-pulo .18s cubic-bezier(.3, 1.6, .6, 1); }
+
+/* entrada: ponto da senha -> caixa */
+.otp--entrada .otp-caixa { animation: otp-inchar .42s cubic-bezier(.2, .9, .25, 1.15) both; animation-delay: calc(var(--i) * 55ms); }
+
+/* conferindo: as bordas respiram */
+.otp--conferindo .otp-caixa { animation: otp-respira .9s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms); }
+
+/* errou */
+.otp--erro { animation: otp-treme .38s ease-in-out; }
+.otp--erro .otp-caixa { border-color: var(--otp-erro); background: var(--otp-erro-fundo); color: var(--otp-erro-texto); }
+
+/* acertou: verde -> pontos em forma de visto -> visto desenhado */
+.otp--ok .otp-caixa {
+  animation: otp-verde .22s ease-out both, otp-ponto .4s cubic-bezier(.6, 0, .3, 1) both, otp-some .25s ease-in both;
+  animation-delay: calc(var(--i) * 45ms), calc(480ms + var(--i) * 30ms), 1.15s;
+}
+.otp--ok .otp-digito { animation: otp-some .2s ease-in both; animation-delay: calc(460ms + var(--i) * 30ms); }
+.otp-visto { position: absolute; left: 50%; top: 50%; width: 92px; height: 64px; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; }
+.otp--ok .otp-visto { animation: otp-aparece .01s linear 1s both; }
+.otp-visto path { stroke: var(--otp-ok); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 110; stroke-dashoffset: 110; }
+.otp--ok .otp-visto path { animation: otp-desenha .42s cubic-bezier(.65, 0, .35, 1) 1.02s both; }
+
+@keyframes otp-inchar {
+  0% { width: 9px; height: 9px; border-radius: 50%; background: var(--otp-texto); border-color: transparent; }
+  55% { width: calc(var(--tam) + 4px); height: 56px; border-radius: 12px; }
+  100% { width: var(--tam); height: 52px; border-radius: 10px; }
+}
+@keyframes otp-pulo { from { transform: translateY(6px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes otp-cursor { 50% { opacity: 0; } }
+@keyframes otp-respira { 50% { border-color: var(--otp-respira); box-shadow: 0 0 0 3px var(--otp-destaque-sombra); } }
+@keyframes otp-treme { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@keyframes otp-verde { to { border-color: var(--otp-ok); background: var(--otp-ok-fundo); color: var(--otp-ok-texto); box-shadow: 0 0 0 3px var(--otp-ok-sombra); } }
+@keyframes otp-ponto {
+  from { border-color: var(--otp-ok); background: var(--otp-ok-fundo); }
+  to { width: 10px; height: 10px; border-radius: 50%; border-color: var(--otp-ok); background: var(--otp-ok); box-shadow: none; transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes otp-some { to { opacity: 0; transform: scale(.4); } }
+@keyframes otp-aparece { to { opacity: 1; } }
+@keyframes otp-desenha { to { stroke-dashoffset: 0; } }
+
+/* campos de senha entram depois do visto */
+.otp-libera { animation: otp-libera .35s ease-out both; }
+@keyframes otp-libera { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 360px) { .otp { gap: 6px; } .otp-caixa { --tam: 40px; } }
+
+/* quem pediu menos movimento: sem animação (o CodigoOtp já libera a nova senha na hora) */
+@media (prefers-reduced-motion: reduce) { .otp, .otp *, .otp-libera { animation: none !important; } }

@@ -44,6 +44,25 @@ function connect(): Sql {
   });
 }
 
+let limpeza: ReturnType<typeof setInterval> | undefined;
+/** Prazo dos dados (docs/dados.md): códigos de senha, sessões e limites vencidos saem uma vez por dia. */
+function limpezaDiaria(s: Sql) {
+  if (limpeza) return;
+  const roda = async () => {
+    try {
+      const [c] = await s`WITH x AS (DELETE FROM codigos_senha WHERE expira_em < now() - interval '1 day' RETURNING 1) SELECT count(*)::int AS n FROM x`;
+      const [se] = await s`WITH x AS (DELETE FROM sessoes WHERE expires_at < now() RETURNING 1) SELECT count(*)::int AS n FROM x`;
+      await s`DELETE FROM limites WHERE inicio < now() - interval '1 day'`;
+      console.log("[agendapoint] limpeza_diaria", { codigos: c?.n ?? 0, sessoes: se?.n ?? 0 });
+    } catch (e) {
+      console.error("[agendapoint] limpeza_diaria falhou:", e instanceof Error ? e.message : e);
+    }
+  };
+  setTimeout(roda, 60_000).unref();
+  limpeza = setInterval(roda, 24 * 3600_000);
+  limpeza.unref();
+}
+
 /** Conexão pronta, com as tabelas criadas (roda o schema uma vez por processo). */
 export async function getSql(): Promise<Sql> {
   if (!sql) sql = connect();
@@ -55,6 +74,7 @@ export async function getSql(): Promise<Sql> {
       const { bootstrapMaster, duasEtapas } = await import("./authCore.server");
       await s.unsafe(duasEtapas().ddl); // tabelas das duas etapas (idempotente)
       await bootstrapMaster(s);
+      limpezaDiaria(s);
     })().catch((error) => {
       ready = undefined;
       throw error;

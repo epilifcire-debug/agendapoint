@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { maskPhone } from "@/lib/text";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -54,12 +55,6 @@ const empty: ProfileForm = {
   tiktok: "", soundcloud: "", twitter: "", city: "", genre: "",
 };
 
-export function maskPhone(v: string) {
-  const d = v.replace(/\D/g, "").slice(0, 11);
-  if (d.length <= 2) return d ? `(${d}` : "";
-  if (d.length <= 7) return `(${d.slice(0, 2)})${d.slice(2)}`;
-  return `(${d.slice(0, 2)})${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
-}
 
 function ProfilePage() {
   const qc = useQueryClient();

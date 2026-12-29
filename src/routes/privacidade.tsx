@@ -32,7 +32,9 @@ const sections: LegalSection[] = [
     content: <>
       <h3 className="font-bold">Cadastro e perfil</h3>
       <p>Nome artístico, e-mail, telefone, WhatsApp quando informado, cidade, gênero musical, biografia, endereço público do perfil, avatar, imagem de capa e links de redes sociais.</p>
-      <h3 className="font-bold">Conta e Google Calendar</h3>
+      <h3 className="font-bold">Contas da equipe</h3>
+      <p>Nome, usuário, e-mail de contato e WhatsApp, quando informados. O WhatsApp da conta serve só para receber o código de 6 números de recuperar a senha e não aparece em páginas públicas. A senha fica guardada apenas de forma cifrada (hash); do código de recuperação guardamos só um resumo cifrado, que vence em 10 minutos. Para as duas etapas, guardamos a chave do Google Authenticator cifrada e os códigos de reserva cifrados.</p>
+      <h3 className="font-bold">Conta e Google Calendar (quando a integração estiver ativada)</h3>
       <p>Credencial de conexão e identificadores necessários à autorização. No calendário principal, a integração pode tratar título, descrição, data, horário, duração, local, identificador do evento e informações de criação, edição ou cancelamento.</p>
       <h3 className="font-bold">Dados técnicos</h3>
       <p>Fornecedores de autenticação, hospedagem e segurança podem registrar endereço IP, navegador, dispositivo, sistema operacional, data e hora de acesso, falhas, autenticações e eventos de segurança para operar e proteger o serviço.</p>
@@ -77,7 +79,7 @@ const sections: LegalSection[] = [
     id: "compartilhamento",
     title: "Compartilhamento e operadores",
     content: <>
-      <p>Não vendemos dados pessoais. Dados podem ser tratados por fornecedores essenciais, conforme a função: Google, como provedor da conta e calendário; Supabase, para autenticação, banco de dados e armazenamento; Shard Cloud, para hospedagem da aplicação; e serviços técnicos de infraestrutura, segurança e entrega de comunicações quando utilizados.</p>
+      <p>Não vendemos dados pessoais. Dados podem ser tratados por fornecedores essenciais, conforme a função: Shard Cloud, para hospedagem da aplicação, banco de dados e arquivos; WhatsApp, pelo número da empresa ligado ao nosso bot, só para enviar o código de recuperar a senha a quem cadastrou o próprio WhatsApp; Google, como provedor do calendário, apenas quando a integração com o Google Calendar estiver ativada; e serviços técnicos de infraestrutura e segurança quando utilizados.</p>
       <p>Administradores recebem somente os acessos previstos pelas regras da plataforma. O compartilhamento de agendas entre administradores é explícito e somente para leitura.</p>
     </>,
   },

@@ -30,3 +30,11 @@ export function titleCase(value: string): string {
 
 /** UF sempre em maiúsculas: "se" → "SE". */
 export const upperUf = (value: string) => value.trim().toLocaleUpperCase("pt-BR");
+
+/** Telefone no padrão do app: (00)00000-0000. */
+export function maskPhone(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d ? `(${d}` : "";
+  if (d.length <= 7) return `(${d.slice(0, 2)})${d.slice(2)}`;
+  return `(${d.slice(0, 2)})${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+}

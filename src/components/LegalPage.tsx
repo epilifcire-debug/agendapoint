@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { BrandMark, EfcsysSignature } from "@/components/brand";
 
-export const LEGAL_UPDATED_AT = "7 de outubro de 2026";
+export const LEGAL_UPDATED_AT = "29 de dezembro de 2026";
 export const CONTACT_EMAIL = "caixaspoint@gmail.com";
 
 export type LegalSection = {

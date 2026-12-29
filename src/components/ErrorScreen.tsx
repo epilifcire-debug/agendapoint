@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { AugLogo, EfcsysSignature, LogoMark } from "@/components/brand";
 
 /**
@@ -58,6 +58,7 @@ export function ErrorScreen({
   detail?: string;
 }) {
   const c = COPY[kind];
+  useEffect(() => { window.__augSplashFim?.(true); }, []);
   return (
     <main className="pi-stage flex min-h-dvh flex-col text-white" style={{ backgroundImage: "none", backgroundColor: "#0c0d12" }}>
       <div className="pt-safe mx-auto grid w-full max-w-6xl flex-1 content-center gap-10 px-5 py-10 md:grid-cols-[1.15fr_1fr] md:items-center">
@@ -83,7 +84,7 @@ export function ErrorScreen({
             </details>
           )}
         </div>
-        <div className="mx-auto hidden w-full max-w-[360px] md:block" aria-hidden>
+        <div className="mx-auto w-full max-w-[200px] md:max-w-[360px]" aria-hidden>
           <AugLogo cut className="w-full text-white" />
           <p className="mt-6 text-center text-sm text-white/60">{c.note}</p>
         </div>

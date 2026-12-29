@@ -1,6 +1,6 @@
-DISPLAY_NAME=Agenda Point
-DESCRIPTION=Agenda de artistas do Point do Ingresso
+DISPLAY_NAME=Artistas da Augustus Produções
+DESCRIPTION=Agenda de artistas da Augustus Produções
 MAIN=index.js
-MEMORY=1024
+MEMORY=512
 VERSION=LATEST
 SUBDOMAIN=agendapoint

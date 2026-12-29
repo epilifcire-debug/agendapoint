@@ -98,7 +98,7 @@ const sections: LegalSection[] = [
     id: "disponibilidade",
     title: "Disponibilidade e serviços externos",
     content: <>
-      <p>Não há garantia de funcionamento ininterrupto. Podem ocorrer manutenções, falhas de internet e indisponibilidade de fornecedores de calendário, autenticação, hospedagem, banco de dados e armazenamento, incluindo Google, Supabase e Shard Cloud.</p>
+      <p>Não há garantia de funcionamento ininterrupto. Podem ocorrer manutenções, falhas de internet e indisponibilidade de fornecedores de calendário, autenticação, hospedagem, banco de dados e armazenamento, incluindo Google, WhatsApp e Shard Cloud.</p>
       <p>A plataforma poderá alterar recursos para manter segurança, compatibilidade e qualidade, procurando preservar as funções essenciais.</p>
     </>,
   },

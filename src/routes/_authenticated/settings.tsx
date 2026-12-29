@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -16,6 +16,9 @@ import { PageHeader } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { InstallAppButton } from "@/components/PwaRegister";
 import { GOOGLE_ENABLED } from "@/lib/features";
+import { updateOwnWhatsapp } from "@/lib/adminAccounts.functions";
+import { maskPhone } from "@/lib/text";
+import { supabase } from "@/integrations/supabase/client";
 
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -120,6 +123,8 @@ function SettingsPage() {
           </div>
         </div>}
 
+        <WhatsappRecuperacao />
+
         <div className="flex flex-wrap items-center gap-3 px-5 py-5">
           <div className="min-w-[220px] flex-1">
             <h2 className="font-medium">Instalar no celular</h2>
@@ -142,6 +147,35 @@ function SettingsPage() {
         <Button asChild variant="outline"><Link to="/usuarios">Abrir Usuários</Link></Button>
       </div>}
     </div>
+  );
+}
+
+const rotaLogada = getRouteApi("/_authenticated");
+
+/** WhatsApp da conta: é por ele que chega o código de "Esqueci a senha". */
+function WhatsappRecuperacao() {
+  const saveFn = useServerFn(updateOwnWhatsapp);
+  const { user } = rotaLogada.useRouteContext();
+  const [valor, setValor] = useState(() => maskPhone(String(user.user_metadata?.whatsapp ?? "")));
+  const salvar = useMutation({
+    mutationFn: () => saveFn({ data: { whatsapp: valor } }),
+    onSuccess: async (r) => { await supabase.auth.refreshSession(); toast.success(r.whatsapp ? "WhatsApp salvo. O código de recuperar a senha chega nele." : "WhatsApp removido."); },
+    onError: (e: Error) => toast.error(e.message.startsWith("[") ? "Confira o número e tente de novo." : e.message),
+  });
+  return (
+    <form className="grid gap-3 px-5 py-5" onSubmit={(e) => { e.preventDefault(); salvar.mutate(); }}>
+      <div>
+        <h2 className="font-medium">WhatsApp para recuperar a senha</h2>
+        <p className="text-sm text-ink-soft">Se esquecer a senha, o código de 6 números chega neste número. Ele não aparece em nenhuma página pública.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="min-w-[200px] flex-1"><span className="sr-only">WhatsApp</span>
+          <input inputMode="tel" autoComplete="tel" placeholder="(00)00000-0000" value={valor} onChange={(e) => setValor(maskPhone(e.target.value))}
+            className="h-11 w-full rounded-md border border-line bg-sheet px-3 text-base outline-none focus:border-violet focus:ring-3 focus:ring-violet/20" />
+        </label>
+        <Button type="submit" variant="outline" disabled={salvar.isPending}>{salvar.isPending ? "Salvando…" : "Salvar"}</Button>
+      </div>
+    </form>
   );
 }
 

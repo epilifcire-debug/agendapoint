@@ -61,3 +61,33 @@ export const getManagedSlugForLegacyHandle = createServerFn({ method: "GET" })
     const { data: artist } = await supabaseAdmin.from("managed_artists").select("slug, status").eq("legacy_auth_user_id", profile.id).maybeSingle();
     return { slug: artist?.status === "published" ? artist.slug : null, managed: !!artist };
   });
+
+/** Vitrine do início: artistas publicados e os próximos shows publicados deles (só dados públicos). */
+export const getHomeVitrine = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: artists } = await supabaseAdmin.from("managed_artists")
+    .select("id, artist_name, slug, genre, city, state, avatar_path, cover_path, cover_mobile_path")
+    .eq("status", "published").order("artist_name");
+  const lista = artists ?? [];
+  // começou há até 6 h ainda conta como próximo (show que está acontecendo agora)
+  const desde = new Date(Date.now() - 6 * 3600_000).toISOString();
+  const { data: events } = lista.length
+    ? await supabaseAdmin.from("managed_artist_events")
+        .select("id, artist_id, title, slug, starts_at, ends_at, venue, city, state, status")
+        .in("artist_id", lista.map((a) => a.id)).eq("is_published", true).neq("status", "cancelled")
+        .gte("starts_at", desde).order("starts_at").limit(12)
+    : { data: [] };
+  const fotos = new Map(await Promise.all(lista.map(async (a) => [a.id, {
+    foto: await signedUrl(a.avatar_path || a.cover_mobile_path || a.cover_path),
+    capa: await signedUrl(a.cover_mobile_path || a.cover_path || a.avatar_path),
+  }] as const)));
+  const porId = new Map(lista.map((a) => [a.id, a]));
+  return {
+    artistas: lista.map((a) => ({ nome: a.artist_name, slug: a.slug, genero: a.genre, cidade: [a.city, a.state].filter(Boolean).join(" · "), foto: fotos.get(a.id)?.foto ?? null })),
+    shows: (events ?? []).flatMap((e) => {
+      const a = porId.get(e.artist_id);
+      if (!a) return [];
+      return [{ id: e.id, titulo: e.title, slug: e.slug, inicio: e.starts_at, fim: e.ends_at, local: [e.venue, [e.city, e.state].filter(Boolean).join(" – ")].filter(Boolean).join(", "), artista: a.artist_name, artistaSlug: a.slug, capa: fotos.get(a.id)?.capa ?? null }];
+    }),
+  };
+});

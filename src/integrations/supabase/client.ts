@@ -138,6 +138,27 @@ export const duasEtapas = {
   },
 };
 
+// ===== Criar ou recuperar a senha por código (6 números pelo WhatsApp) =====
+export const recuperarSenha = {
+  async pedir(login: string) {
+    const r = await api<{ ok: true; aviso: string }>("/api/auth/codigo/pedir", { method: "POST", body: JSON.stringify({ login }) });
+    if (!r.data) throw new Error(r.error ?? "Não foi possível pedir o código.");
+    return r.data.aviso;
+  },
+  async verificar(login: string, codigo: string) {
+    const r = await api<{ ok: true }>("/api/auth/codigo/verificar", { method: "POST", body: JSON.stringify({ login, codigo }) });
+    if (!r.data) throw new Error(r.error ?? "Não foi possível conferir o código.");
+  },
+  /** Grava a senha nova e entra: devolve a etapa das duas etapas, se o administrador ainda precisar dela. */
+  async confirmar(login: string, codigo: string, senha: string): Promise<Etapa | null> {
+    const r = await api<{ session?: Session; etapa?: Etapa; etapa_token?: string }>("/api/auth/codigo/confirmar", { method: "POST", body: JSON.stringify({ login, codigo, senha }) });
+    if (r.data?.etapa && r.data.etapa_token) { guardarEtapa(r.data.etapa_token); return r.data.etapa; }
+    if (!r.data?.session) throw new Error(r.error ?? "Não foi possível salvar a senha.");
+    entrou(r.data.session);
+    return null;
+  },
+};
+
 const auth = {
   async getSession() {
     return { data: { session: readSession() }, error: null };

@@ -1,0 +1,1 @@
+import{h as e,ut as t}from"./index-CfkIDjvJ.js";var n=t(),r=()=>(0,n.jsx)(e,{kind:`link`});export{r as notFoundComponent};

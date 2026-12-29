@@ -1,0 +1,1 @@
+var e=`/assets/augustus-selo-wFJfZ5TI.png`;export{e as t};

@@ -202,6 +202,23 @@ CREATE TABLE IF NOT EXISTS managed_artist_media (
   CHECK (storage_path IS NOT NULL OR external_url IS NOT NULL)
 );
 
+-- Recuperar a senha por código (6 números, só o HMAC fica aqui) e limites de tentativas (login, código).
+CREATE TABLE IF NOT EXISTS codigos_senha (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  codigo_hash text NOT NULL,
+  expira_em timestamptz NOT NULL,
+  tentativas integer NOT NULL DEFAULT 0,
+  usado boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS codigos_senha_user_idx ON codigos_senha (user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS limites (
+  chave text PRIMARY KEY,
+  n integer NOT NULL DEFAULT 0,
+  inicio timestamptz NOT NULL DEFAULT now()
+);
+
 -- Show e galeria herdam o dono do artista (igual ao gatilho do Supabase).
 CREATE OR REPLACE FUNCTION sync_managed_artist_child_owner()
 RETURNS trigger LANGUAGE plpgsql AS $$

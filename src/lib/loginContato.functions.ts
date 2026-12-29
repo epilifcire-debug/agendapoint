@@ -19,6 +19,9 @@ export const entrarComEmailContato = createServerFn({ method: "POST" })
     const { getSql } = await import("@/server/pg.server");
     const { findUserById, signInWithPassword } = await import("@/server/authCore.server");
     const sql = await getSql();
+    const { contar, excedeu } = await import("@/server/recuperarSenha.server");
+    // mesmo freio do login normal (10 erros em 5 min por login)
+    if (await excedeu(sql, `login:${data.email}`, 10, 300)) return falha;
     const [conta] = await sql<{ id: string }[]>`
       SELECT id FROM usuarios
       WHERE lower(trim(coalesce(user_metadata->>'contact_email', ''))) = ${data.email}
@@ -26,7 +29,7 @@ export const entrarComEmailContato = createServerFn({ method: "POST" })
     const row = conta ? await findUserById(sql, conta.id) : null;
     if (!row) return falha;
     const r = await signInWithPassword(sql, row.email, data.password);
-    if ("error" in r) return falha;
+    if ("error" in r) { await contar(sql, `login:${data.email}`, 300); return falha; }
     // duas etapas: ainda sem sessão; o app pede o código do autenticador
     if ("etapa" in r) return { ok: true as const, etapa: r.etapa, etapa_token: r.etapaToken };
     return { ok: true as const, access_token: r.session.access_token, refresh_token: r.session.refresh_token };

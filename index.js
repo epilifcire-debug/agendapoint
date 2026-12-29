@@ -1,8 +1,9 @@
 /**
  * Entrada para a Shard Cloud (app Node).
- * A Shard instala as dependências e roda `node index.js`, sem etapa de build.
- * Este arquivo faz o build só quando o código ou as variáveis VITE_* mudaram,
- * e depois sobe o servidor já compilado (.output/server/index.mjs).
+ * O build (.output) vai pronto no GitHub: a Shard só sobe o servidor, sem montar nada
+ * (montar no servidor encostava no teto de 512 MB). Se o código mudou e o .output não
+ * acompanhou, o build roda aqui como reserva e avisa no log.
+ * Regra do repositório: mudou o código, rode `npm run build` e mande o .output junto.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,34 +19,45 @@ const stampFile = join(outDir, ".build-stamp");
 function walk(dir, list = []) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
-    const st = statSync(full);
-    if (st.isDirectory()) walk(full, list);
-    else list.push(`${full.slice(root.length)}:${st.size}:${Math.round(st.mtimeMs)}`);
+    if (statSync(full).isDirectory()) walk(full, list);
+    else list.push(full);
   }
   return list;
 }
 
+// Pelo conteúdo (não pela data): o git não guarda a data dos arquivos, então só o conteúdo dá a mesma marca aqui e na Shard.
 function fingerprint() {
   const h = createHash("sha256");
-  for (const f of ["package.json", "package-lock.json", "vite.config.ts", "tsconfig.json"]) {
+  for (const f of ["package.json", "vite.config.ts", "tsconfig.json"]) {
     if (existsSync(join(root, f))) h.update(readFileSync(join(root, f)));
   }
   for (const dir of ["src", "public", "db"]) {
-    if (existsSync(join(root, dir))) h.update(walk(join(root, dir)).sort().join("\n"));
+    if (!existsSync(join(root, dir))) continue;
+    for (const f of walk(join(root, dir)).sort()) {
+      if (f.endsWith(`${join("public", "sw.js")}`)) continue; // o build reescreve a versão dele
+      h.update(f.slice(root.length).replaceAll("\\", "/"));
+      h.update(readFileSync(f));
+    }
   }
-  for (const [k, v] of Object.entries(process.env).sort()) if (k.startsWith("VITE_")) h.update(`${k}=${v}`);
+  for (const [k, v] of Object.entries(process.env).sort()) if (k.startsWith("VITE_") && v) h.update(`${k}=${v}`);
   return h.digest("hex");
 }
 
 const stamp = fingerprint();
+// `npm run build` chama `node index.js --marcar` no fim: grava a marca do código que gerou este .output
+if (process.argv.includes("--marcar")) {
+  writeFileSync(stampFile, stamp);
+  console.log("[agendapoint] Marca do build gravada.");
+  process.exit(0);
+}
 const upToDate = existsSync(serverEntry) && existsSync(stampFile) && readFileSync(stampFile, "utf8") === stamp;
 
 if (!upToDate) {
-  console.log("[agendapoint] Gerando build de produção…");
+  console.log("[agendapoint] O .output não bate com o código: gerando o build aqui (rode npm run build e mande o .output para o GitHub).");
   const started = Date.now();
   const result = spawnSync("npx", ["vite", "build"], {
     stdio: "inherit",
-    env: { ...process.env, NODE_ENV: "production", NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=768`.trim() },
+    env: { ...process.env, NODE_ENV: "production", NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=448`.trim() },
     shell: process.platform === "win32",
   });
   if (result.status !== 0) {

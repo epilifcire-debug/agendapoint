@@ -1,12 +1,12 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { BrandMark, EfcsysSignature } from "@/components/brand";
 import { changeOwnPassword } from "@/lib/adminAccounts.functions";
-import { PROVISIONAL_PASSWORD, mustChangePassword } from "@/lib/login";
+import { mustChangePassword } from "@/lib/login";
 
 /** Primeiro acesso: quem entrou com a senha provisória cria a própria senha. */
 export const Route = createFileRoute("/trocar-senha")({
@@ -33,11 +33,11 @@ function ChangePasswordPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const name = String(user.user_metadata?.full_name ?? "").split(" ")[0];
+  useEffect(() => { window.__augSplashFim?.(); }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (password.length < 8) return setError("A senha precisa de pelo menos 8 caracteres.");
-    if (password.toLowerCase() === PROVISIONAL_PASSWORD) return setError("Escolha uma senha diferente da provisória.");
     if (password !== confirm) return setError("As duas senhas não são iguais. Digite de novo.");
     setSaving(true);
     setError("");

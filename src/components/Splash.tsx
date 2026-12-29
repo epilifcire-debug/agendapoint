@@ -24,9 +24,16 @@ export function Splash() {
         <span className="sp-line" />
         <span className="sp-sub">Augustus Produções</span>
       </div>
+      {/* Só aparece depois de 10 s (CSS): funciona mesmo se o JavaScript não carregar. */}
+      <a className="sp-retry" href="/dashboard">Demorou demais? Tentar de novo</a>
     </div>
   );
 }
 
-// shortcut: mostra uma vez por sessão do navegador (e sempre que o PWA abre do zero); páginas públicas dos fãs não têm splash.
-export const SPLASH_SCRIPT = `(function(){try{var p=location.pathname;if(/^\\/(a\\/|artistas\\/|agenda\\/compartilhada|privacidade|termos|oauth)/.test(p))return;if(sessionStorage.getItem('aug-splash'))return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;sessionStorage.setItem('aug-splash','1');var h=document.documentElement;h.classList.add('splash');setTimeout(function(){h.classList.add('splash-out')},1700);setTimeout(function(){h.classList.remove('splash','splash-out')},2300)}catch(e){}})();`;
+/**
+ * Abertura do app já logado (regra EFCsys): só nas telas do painel. Aparece se a carga passar de 300 ms
+ * (aberto pelo ícone do celular, ?source=pwa, aparece na hora para continuar a abertura do sistema)
+ * e sai quando o painel está na tela (window.__augSplashFim, chamado pelo layout logado).
+ * Login, erro e páginas públicas fecham sem animação. Quem pediu menos movimento não vê a abertura.
+ */
+export const SPLASH_SCRIPT = `(function(){try{if(!/^\\/(dashboard|agenda\\/?$|artistas\\/?$|profile|settings|usuarios|trocar-senha)/.test(location.pathname))return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var h=document.documentElement,t0=Date.now(),pwa=/[?&]source=pwa/.test(location.search),fim=false;h.classList.add('splash');if(pwa)h.classList.add('splash-ja');var tira=function(){h.classList.remove('splash','splash-ja','splash-out')};window.__augSplashFim=function(semAnima){if(fim)return;fim=true;var dt=Date.now()-t0;if(semAnima||(!pwa&&dt<300))return tira();setTimeout(function(){h.classList.add('splash-out');setTimeout(tira,600)},Math.max(0,(pwa?1100:900)-dt))}}catch(e){}})();`;

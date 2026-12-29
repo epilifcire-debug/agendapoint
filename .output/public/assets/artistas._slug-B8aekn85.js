@@ -1,0 +1,1 @@
+import{nt as e,o as t,ot as n,ut as r}from"./index-CfkIDjvJ.js";import{t as i}from"./ManagedArtistPublicPage-BcCGgvtH.js";var a=r();function o(){let r=t.useLoaderData(),o=n({from:`/artistas/$slug/eventos/$eventSlug`,shouldThrow:!1});return(0,a.jsxs)(a.Fragment,{children:[!o&&(0,a.jsx)(i,{artist:r.artist,events:r.events,media:r.media}),(0,a.jsx)(e,{})]})}export{o as component};
