@@ -67,7 +67,7 @@ export function CodigosReserva({ codigos, aoFim }: { codigos: string[]; aoFim: (
 }
 
 /** Cadastro do celular. Logo depois da senha não precisa de nada; pelo Perfil, `credenciais` traz a senha (e o código atual, se já tinha). */
-export function CadastroAutenticador({ credenciais, aoFim }: { credenciais?: { senha: string; codigo?: string }; aoFim: () => void }) {
+export function CadastroAutenticador({ credenciais, aoFim, aoVoltar }: { credenciais?: { senha: string; codigo?: string }; aoFim: () => void; aoVoltar?: () => void }) {
   const [qr, setQr] = useState<QrAutenticador | null>(null);
   const [erro, setErro] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -88,7 +88,9 @@ export function CadastroAutenticador({ credenciais, aoFim }: { credenciais?: { s
     catch (e2) { setErro(msg(e2)); setCodigo(""); } finally { setLoading(false); }
   }
   if (reserva) return <CodigosReserva codigos={reserva} aoFim={aoFim} />;
-  if (!qr) return erro ? <Erro texto={erro} /> : <p className="text-sm text-ink-soft">Preparando o QR…</p>;
+  if (!qr) return erro
+    ? <div className="grid gap-3"><Erro texto={erro} />{aoVoltar && <button type="button" className={btnOutline} onClick={aoVoltar}>Voltar e tentar de novo</button>}</div>
+    : <p className="text-sm text-ink-soft">Preparando o QR…</p>;
   return (
     <form className="grid gap-3" onSubmit={ativar} noValidate>
       <ol className="grid list-decimal gap-1 pl-5 text-sm text-ink-soft">
@@ -112,18 +114,20 @@ export function CadastroAutenticador({ credenciais, aoFim }: { credenciais?: { s
 
 /** Meu perfil: cadastrar ou trocar de celular (pede a senha e, se já houver cadastro, o código atual). */
 export function CartaoDuasEtapas() {
-  const [info, setInfo] = useState<{ ativo: boolean; reserva: number } | null>(null);
+  const [info, setInfo] = useState<{ ativo: boolean; reserva: number; modo: string; admin?: boolean } | null>(null);
   const [passo, setPasso] = useState<"ver" | "confirmar" | "cadastrar">("ver");
   const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState("");
   useEffect(() => { duasEtapas.resumo().then(setInfo).catch(() => setInfo(null)); }, []);
   const ativo = !!info?.ativo;
+  const pedeCodigo = ativo && info?.modo !== "desligada"; // desligada: a senha basta para cadastrar outro celular
+  if (info && info.admin === false) return null; // conta sem papel de administrador (artista antiga)
   return (
     <section className="panel space-y-4 p-5 sm:p-6">
       <h2 className="section-title flex items-center gap-2"><ShieldCheck className="h-5 w-5" /> Duas etapas</h2>
       {passo === "cadastrar" ? (
-        <CadastroAutenticador credenciais={{ senha, codigo: ativo ? codigo : undefined }} aoFim={() => location.reload()} />
+        <CadastroAutenticador credenciais={{ senha, codigo: pedeCodigo ? codigo : undefined }} aoFim={() => location.reload()} aoVoltar={() => setPasso("confirmar")} />
       ) : (
         <>
           <p className="text-sm text-ink-soft">{!info ? "Carregando…" : ativo ? `Ativo: você entra com a senha e o código do Google Authenticator. Restam ${info.reserva} códigos de reserva.` : "Ainda não cadastrado. As contas de administrador entram com senha e com o código do Google Authenticator."}</p>
@@ -133,8 +137,8 @@ export function CartaoDuasEtapas() {
             <div className="grid max-w-sm gap-3">
               <Erro texto={erro} />
               <label className="grid gap-1.5"><span className="text-sm font-medium">Sua senha</span><input type="password" autoComplete="current-password" className={inputCls} value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
-              {ativo && <label className="grid gap-1.5"><span className="text-sm font-medium">Código atual do autenticador (ou um de reserva)</span><input autoComplete="one-time-code" className={inputCls} value={codigo} onChange={(e) => setCodigo(e.target.value)} /></label>}
-              <button type="button" className={btnPrimary} onClick={() => { if (!senha) return setErro("Digite a sua senha."); if (ativo && !codigo) return setErro("Digite o código atual ou um de reserva."); setErro(""); setPasso("cadastrar"); }}>Continuar</button>
+              {pedeCodigo && <label className="grid gap-1.5"><span className="text-sm font-medium">Código atual do autenticador (ou um de reserva)</span><input autoComplete="one-time-code" className={inputCls} value={codigo} onChange={(e) => setCodigo(e.target.value)} /></label>}
+              <button type="button" className={btnPrimary} onClick={() => { if (!senha) return setErro("Digite a sua senha."); if (pedeCodigo && !codigo) return setErro("Digite o código atual ou um de reserva."); setErro(""); setPasso("cadastrar"); }}>Continuar</button>
             </div>
           )}
         </>

@@ -128,7 +128,7 @@ export const duasEtapas = {
   },
   avisarEntrada() { const s = readSession(); if (s) emit("SIGNED_IN", s); },
   async resumo() {
-    const r = await api<{ ativo: boolean; reserva: number; modo: string; cadastrados: string[] }>("/api/auth/duas-etapas", { method: "GET", token: readSession()?.access_token ?? null });
+    const r = await api<{ ativo: boolean; reserva: number; modo: string; admin: boolean; cadastrados: string[] }>("/api/auth/duas-etapas", { method: "GET", token: readSession()?.access_token ?? null });
     if (!r.data) throw new Error(r.error ?? "Não foi possível ler as duas etapas.");
     return r.data;
   },

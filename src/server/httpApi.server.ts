@@ -121,7 +121,7 @@ async function rotaDuasEtapas(sql: Sql, req: Request, action: string): Promise<R
     const c = pgc(sql);
     const [master] = await sql`SELECT 1 FROM user_roles WHERE user_id = ${row.id}::uuid AND role = 'admin_master'`;
     // o Master vê quem já cadastrou, para saber quando dá para ligar a exigência
-    return json({ ...(await de.resumo(c, row.id)), cadastrados: master ? await de.cadastrados(c) : [] });
+    return json({ ...(await de.resumo(c, row.id)), admin: await isAdmin(sql, row.id), cadastrados: master ? await de.cadastrados(c) : [] });
   }
   // Master apaga o cadastro de outra conta (perdeu o celular e os códigos de reserva)
   if (action === "duas-etapas/zerar" && post) {
