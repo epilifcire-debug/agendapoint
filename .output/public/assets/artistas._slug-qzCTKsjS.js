@@ -1,0 +1,1 @@
+import{mt as e,o as t,ot as n,ut as r}from"./index-BmwgxC65.js";import{t as i}from"./ManagedArtistPublicPage-Dzik12wR.js";var a=e();function o(){let e=t.useLoaderData(),o=r({from:`/artistas/$slug/eventos/$eventSlug`,shouldThrow:!1});return(0,a.jsxs)(a.Fragment,{children:[!o&&(0,a.jsx)(i,{artist:e.artist,events:e.events,media:e.media}),(0,a.jsx)(n,{})]})}export{o as component};

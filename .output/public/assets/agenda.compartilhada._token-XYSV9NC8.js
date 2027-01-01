@@ -1,1 +1,0 @@
-import{mt as e,y as t}from"./index-kpeIf-Cc.js";var n=e(),r=({error:e})=>(0,n.jsx)(t,{kind:`error`,detail:e instanceof Error?e.message:String(e)});export{r as errorComponent};

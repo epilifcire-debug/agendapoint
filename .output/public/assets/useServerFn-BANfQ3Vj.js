@@ -1,0 +1,1 @@
+import{gt as e,pt as t,vt as n,yt as r}from"./index-BmwgxC65.js";var i=r(n(),1);function a(n){let r=t();return i.useCallback(async(...t)=>{try{let r=await n(...t);if(e(r))throw r;return r}catch(t){if(e(t))return t.options._fromLocation=r.stores.location.get(),r.navigate(r.resolveRedirect(t).options);throw t}},[r,n])}export{a as t};

@@ -1,1 +1,0 @@
-import{mt as e,y as t}from"./index-kpeIf-Cc.js";var n=e(),r=()=>(0,n.jsx)(t,{kind:`link`});export{r as notFoundComponent};
